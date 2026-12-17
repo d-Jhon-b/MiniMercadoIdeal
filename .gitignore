@@ -1,6 +1,62 @@
-# Dependências
-backend/venv
+# ============================================
+# Environment & Secrets (NEVER commit .env)
+# ============================================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ============================================
+# Python / Backend
+# ============================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+backend/venv/
+backend/.venv/
+.venv/
+venv/
+ENV/
+env/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+*.egg-info/
+dist/
+build/
+*.sqlite3
+*.db
+
+# Temporary PDF / uploads
+backend/utils/pdf_data/
+*.pdf
+
+# ============================================
+# Node / Frontend / VitePress Docs
+# ============================================
+node_modules/
 frontend/node_modules/
-# Build
-/frontend/dist/
-/frontend/build/
+docs/node_modules/
+frontend/dist/
+frontend/build/
+frontend/coverage/
+docs/.vitepress/cache/
+docs/.vitepress/dist/
+*.tsbuildinfo
+
+# ============================================
+# Editors & OS
+# ============================================
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
