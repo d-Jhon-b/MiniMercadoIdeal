@@ -10,6 +10,8 @@ from fastapi.responses import JSONResponse
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
 from app.domain.exceptions import DomainError
+from app.presentation.routers.auth_router import router as auth_router
+from app.presentation.routers.usuarios_router import router as usuarios_router
 
 logger = logging.getLogger(__name__)
 
@@ -66,6 +68,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @application.get("/health", tags=["Health"])
     def health_check() -> dict[str, str]:
         return {"status": "ok", "service": cfg.app_name, "version": "2.0.0"}
+
+    application.include_router(auth_router)
+    application.include_router(usuarios_router)
 
     return application
 
