@@ -33,3 +33,11 @@
   - Criação de `PdfPlumberInvoiceParser` (100% em memória via `BytesIO`, validação `%PDF-`, 5 MB max) e sanitização do `ImapEmailInvoiceCollector` contra *Path Traversal*.
   - WebSockets `/ws/dashboard` e `/ws/notifications` autenticados com JWT transmitindo dados reais do banco e broadcasts automáticos.
   - Validação: 21 testes unitários e de integração passando (89% de cobertura) e Ruff 100% limpo.
+
+### Etapa 7 — Hardening de Deploy Render + NeonTech `-pooler` (`fix/render-neon-deploy` · PR #7)
+- **Pensamento / Diagnóstico:** Ao subir o container no Render Free Tier com endpoint `-pooler` do NeonTech, surgiram três requisitos críticos: (1) executar `alembic upgrade head` automaticamente no *runtime* do container, (2) respeitar a porta dinâmica `${PORT:-8000}` injetada pelo Render no `uvicorn` e no `HEALTHCHECK`, e (3) desabilitar *prepared statements* (`prepare_threshold=None`) no `psycopg` v3 para compatibilidade com o PgBouncer do Neon.
+- **Aplicação:**
+  - Criação de `backend/entrypoint.sh` (com LF garantido via `.gitattributes` e `sed` no `Dockerfile`) executando `alembic upgrade head` antes do `uvicorn --port ${PORT:-8000}`.
+  - Suporte automático a `prepare_threshold=None` para URLs `-pooler` em `session.py` e `alembic/env.py`, além de `DIRECT_DATABASE_URL` opcional.
+  - Ativação do seed idempotente de `admin` no startup (`seed_initial_admin`) e Blueprint `render.yaml` na raiz.
+  - Validação: 24 testes passando, Ruff limpo, `alembic upgrade head` e build VitePress verdes.
