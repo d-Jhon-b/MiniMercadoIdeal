@@ -1,37 +1,33 @@
 <template>
-  <div class="mb-4 bg-white p-4 rounded shadow">
-    <h2 class="text-lg font-semibold mb-2 flex items-center gap-2">
-      <SearchIcon class="w-5 h-5 text-gray-600" />
-      Procurar Produto
-    </h2>
-    <input
-      :value="modelValue"
-      @input="onInput"
-      type="text"
-      @keyup.enter="onEnter"
-      placeholder="Procurar Produtos por Nome"
-      class="w-full p-2 border rounded mb-2"
-    />
-  </div>
+  <form class="flex gap-2" @submit.prevent="$emit('search', modelValue)">
+    <div class="relative flex-1">
+      <MagnifyingGlassIcon
+        class="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-purple-500/80 dark:text-purple-300"
+      />
+      <input
+        :value="modelValue"
+        type="text"
+        placeholder="Buscar produto pelo nome para adicionar ao carrinho..."
+        class="glass-input pl-11"
+        @input="onInput"
+      />
+    </div>
+    <button type="submit" class="glass-btn-primary shrink-0 px-5">Buscar</button>
+  </form>
 </template>
 
-<script setup>
-import { SearchIcon } from '@heroicons/vue/outline'
+<script setup lang="ts">
+import { MagnifyingGlassIcon } from '@heroicons/vue/24/outline'
 
-const props = defineProps({
-  modelValue: String
-})
+defineProps<{ modelValue: string }>()
+const emit = defineEmits<{
+  (e: 'update:modelValue', value: string): void
+  (e: 'search', term: string): void
+}>()
 
-const emit = defineEmits(['update:modelValue', 'search'])
-
-function onInput(event) {
-  emit('update:modelValue', event.target.value)
-  emit('search', event.target.value)  // Aqui você emite o termo para o pai buscar no backend
-}
-
-function onEnter() {
-  // opcional: se quiser buscar só ao pressionar enter, pode usar só essa função
-  emit('search', props.modelValue)
+const onInput = (event: Event): void => {
+  const value = (event.target as HTMLInputElement).value
+  emit('update:modelValue', value)
+  emit('search', value)
 }
 </script>
-

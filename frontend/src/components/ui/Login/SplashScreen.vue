@@ -1,82 +1,28 @@
 <template>
-    <div class="relative h-screen w-screen">
-      <div class="dashboard-container" :class="{ 'fade-in': startFade }">
-        <DefaultLayout>
-          <Dashboard />
-        </DefaultLayout>
-      </div>
-  
-      <div
-        class="splash-screen"
-        :class="{ 'fade-out': startFade }"
-        @animationend="$emit('transitionComplete')"
-      >
-        <div class="text-center">
-          <img
-            src="@/assets/logo_animada.svg"
-            alt="Logo"
-            class="h-[20rem] w-[20rem] mx-auto mb-4 svg-black"
-          />
-          <h1 class="text-4xl font-bold text-gray-800">Mini Mercado Ideal</h1>
-        </div>
-      </div>
+  <div
+    class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-purple-200/75 backdrop-blur-2xl transition-opacity duration-500 dark:bg-purple-950/85"
+  >
+    <div class="glass-panel flex flex-col items-center gap-4 px-10 py-8 text-center">
+      <img
+        src="@/assets/logo_animada.svg"
+        alt="Mini Mercado Ideal"
+        class="h-24 w-24 animate-pulse dark:invert"
+      />
+      <p class="text-lg font-semibold text-purple-950 dark:text-purple-50">
+        Preparando seu painel...
+      </p>
     </div>
-  </template>
-  
-  <script setup>
-  import { ref, onMounted } from "vue";
-  import DefaultLayout from "@/components/layout/DefaultLayout.vue";
-  import Dashboard from "@/pages/Dashboard.vue";
-  
-  const startFade = ref(false);
-  
-  onMounted(() => {
-    setTimeout(() => {
-      startFade.value = true;
-    }, 6000);
-  });
-  
-  defineEmits(["transitionComplete"]);
-  </script>
-  
-  <style scoped>
-  .splash-screen {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background-color: rgb(216 180 254);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 2;
-    opacity: 1;
-    transition: opacity 1.5s ease-in-out;
-  }
-  
-  .dashboard-container {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 0;
-    z-index: 1;
-    transition: opacity 1.5s ease-in-out;
-  }
-  
-  .fade-in {
-    opacity: 1;
-  }
-  
-  .fade-out {
-    opacity: 0;
-    pointer-events: none;
-  }
-  
-  .svg-black {
-    filter: brightness(0);
-  }
-  </style>
-  
+  </div>
+</template>
+
+<script setup lang="ts">
+import { onMounted } from 'vue'
+
+const emit = defineEmits<{ (e: 'transition-complete'): void }>()
+
+onMounted(() => {
+  setTimeout(() => {
+    emit('transition-complete')
+  }, 1100)
+})
+</script>

@@ -1,179 +1,138 @@
 <template>
-  <div class="container mx-auto px-4 py-6">
-    <!-- Cards estatísticos -->
+  <div class="space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap gap-2">
+        <button
+          v-for="filter in filters"
+          :key="filter.value"
+          type="button"
+          class="rounded-full px-4 py-2 text-xs font-semibold transition-all"
+          :class="
+            currentFilter === filter.value
+              ? 'bg-purple-600 text-white shadow-sm'
+              : 'border border-white/70 bg-white/55 text-slate-700 hover:bg-white/80 dark:border-purple-300/20 dark:bg-purple-900/40 dark:text-purple-100'
+          "
+          @click="currentFilter = filter.value"
+        >
+          {{ filter.label }}
+        </button>
+      </div>
+
+      <button
+        v-if="notificationStore.unreadCount > 0"
+        type="button"
+        class="glass-btn-secondary !rounded-full !text-xs text-purple-700 dark:text-purple-200"
+        @click="handleMarkAllRead"
+      >
+        <CheckIcon class="mr-1.5 h-4 w-4" />
+        Marcar todas como lidas
+      </button>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
-      <div class="lg:col-span-2">
-        <!-- Filtros -->
-        <div class="mb-4 sm:mb-6 overflow-x-auto">
-          <div class="flex space-x-2 min-w-max pb-2">
-            <button
-              v-for="filter in filters"
-              :key="filter.name"
-              @click="currentFilter = filter.value"
-              class="px-3 sm:px-4 py-2 rounded-lg text-sm whitespace-nowrap"
+    <div class="glass-panel overflow-hidden">
+      <div class="border-b border-purple-200/50 px-5 py-4 dark:border-purple-300/15">
+        <h2 class="text-base font-semibold text-slate-900 dark:text-purple-50">
+          Alertas de Estoque e Validade ({{ filteredNotifications.length }})
+        </h2>
+      </div>
+
+      <div
+        v-if="filteredNotifications.length === 0"
+        class="p-10 text-center text-sm text-slate-500 dark:text-purple-300/75"
+      >
+        Tudo em ordem! Nenhuma notificação pendente para este filtro.
+      </div>
+
+      <div v-else class="divide-y divide-purple-100/70 dark:divide-purple-300/10">
+        <div
+          v-for="notification in filteredNotifications"
+          :key="notification.id"
+          class="flex items-start justify-between gap-4 p-5 transition-colors hover:bg-white/40 dark:hover:bg-purple-800/20"
+          :class="notification.lida ? 'opacity-65' : 'bg-purple-100/35 dark:bg-purple-800/20'"
+        >
+          <div class="flex items-start gap-3.5">
+            <div
+              class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl"
               :class="
-                currentFilter === filter.value
-                  ? 'bg-purple-100 text-purple-700'
-                  : 'bg-gray-100'
+                notification.tipo === 'validade'
+                  ? 'bg-rose-100/90 text-rose-600 dark:bg-rose-500/20 dark:text-rose-200'
+                  : 'bg-amber-100/90 text-amber-600 dark:bg-amber-500/20 dark:text-amber-200'
               "
             >
-              {{ filter.name }}
-            </button>
-          </div>
-        </div>
+              <ClockIcon v-if="notification.tipo === 'validade'" class="h-5 w-5" />
+              <ExclamationTriangleIcon v-else class="h-5 w-5" />
+            </div>
 
-        <!-- Lista de notificações -->
-        <div class="bg-white rounded-xl shadow">
-          <div
-            class="p-3 sm:p-4 border-b border-gray-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2"
-          >
-            <h2 class="font-semibold">Todas as Notificações</h2>
-            <button
-              @click="markAllAsRead"
-              class="text-sm text-purple-600 hover:text-purple-800"
-            >
-              Marcar todas como lidas
-            </button>
-          </div>
-          <div class="divide-y">
-            <div
-              v-for="notification in filteredNotifications"
-              :key="notification.id"
-              class="p-3 sm:p-4 hover:bg-gray-50 relative group"
-              :class="{
-                'bg-purple-50': !notification.read,
-                'opacity-75': notification.read,
-              }"
-            >
-              <div
-                v-if="!notification.read"
-                class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-12 bg-purple-500 rounded-r"
-              ></div>
-
-              <div class="flex items-start justify-between">
-                <div class="flex items-start space-x-3">
-                  <div
-                    class="p-2 rounded-full"
-                    :class="{
-                      'bg-yellow-100': notification.type === 'baixo-estoque',
-                      'bg-red-100': notification.type === 'validade',
-                      'bg-green-100': notification.type === 'entrega',
-                    }"
-                  >
-                    <component
-                      :is="getNotificationIcon(notification.type)"
-                      class="h-5 w-5"
-                      :class="{
-                        'text-yellow-600':
-                          notification.type === 'baixo-estoque',
-                        'text-red-600': notification.type === 'validade',
-                        'text-green-600': notification.type === 'entrega',
-                      }"
-                    />
-                  </div>
-                  <div>
-                    <p
-                      class="font-medium"
-                      :class="
-                        !notification.read ? 'text-gray-900' : 'text-gray-700'
-                      "
-                    >
-                      {{ notification.title }}
-                    </p>
-                    <p
-                      class="text-sm"
-                      :class="
-                        !notification.read ? 'text-gray-600' : 'text-gray-500'
-                      "
-                    >
-                      {{ notification.message }}
-                    </p>
-                    <p class="text-xs text-gray-500 mt-1">
-                      {{ notification.date }}
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  v-if="!notification.read"
-                  @click="markAsRead(notification.id)"
-                  class="opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-2 hover:bg-gray-100 rounded-full"
-                  title="Marcar como lida"
-                >
-                  <CheckIcon class="h-5 w-5 text-purple-600" />
-                </button>
-              </div>
+            <div>
+              <p class="font-semibold text-slate-900 dark:text-purple-50">
+                {{ notification.titulo }}
+              </p>
+              <p class="mt-0.5 text-sm text-slate-600 dark:text-purple-200/80">
+                {{ notification.mensagem }}
+              </p>
             </div>
           </div>
+
+          <button
+            v-if="!notification.lida"
+            type="button"
+            class="glass-btn-secondary !rounded-full !p-2"
+            title="Marcar como lida"
+            @click="handleMarkRead(notification.id)"
+          >
+            <CheckIcon class="h-4 w-4 text-purple-600 dark:text-purple-200" />
+          </button>
         </div>
       </div>
-        </div>
+    </div>
+  </div>
 </template>
 
-<script setup>
-import { ref, computed, onMounted } from "vue";
-import {
-  TruckIcon,
-  CalendarIcon,
-  CubeIcon,
-  ExclamationIcon,
-  ClockIcon,
-  CheckCircleIcon,
-  CheckIcon,
-} from "@heroicons/vue/outline";
-import { useNotifications } from "@/composables/useNotifications";
-import { useNotificationStats } from "@/composables/useNotificationStats";
-import { useNotificationSettings } from '@/composables/useNotificationSettings'
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { CheckIcon, ClockIcon, ExclamationTriangleIcon } from '@heroicons/vue/24/outline'
 
-const { stats } = useNotificationStats();
+import { extractErrorMessage } from '@/services/api'
+import { useNotificationStore } from '@/stores/useNotificationStore'
+import { useToastStore } from '@/stores/useToastStore'
+import type { TipoNotificacao } from '@/types/notification'
 
-const { notifications, unreadCount, markAllAsRead, clearAll, markAsRead, fetchNotifications } =
-  useNotifications();
+const notificationStore = useNotificationStore()
+const toastStore = useToastStore()
 
-const {
-  notificationTypes,
-  settings,
-  updateNotificationType,
-  saveSettings
-} = useNotificationSettings()
+type FilterValue = 'all' | TipoNotificacao
+const currentFilter = ref<FilterValue>('all')
 
-const currentFilter = ref("all");
-
-const filters = [
-  { name: "Tudo", value: "all" },
-  { name: "Baixo Estoque", value: "baixo-estoque" },
-  { name: "Validade", value: "validade" },
-];
+const filters: Array<{ label: string; value: FilterValue }> = [
+  { label: 'Todas', value: 'all' },
+  { label: 'Baixo Estoque', value: 'baixo-estoque' },
+  { label: 'Validade Próxima', value: 'validade' },
+]
 
 const filteredNotifications = computed(() => {
-  if (currentFilter.value === "all") return notifications.value;
-  return notifications.value.filter((n) => n.type === currentFilter.value);
-});
+  if (currentFilter.value === 'all') return notificationStore.items
+  return notificationStore.items.filter((n) => n.tipo === currentFilter.value)
+})
 
-const getNotificationIcon = (type) => {
-  const icons = {
-    "baixo-estoque": ExclamationIcon,
-    validade: ClockIcon,
-    entrega: CheckCircleIcon,
-  };
-  return icons[type];
-};
+const handleMarkRead = async (id: string): Promise<void> => {
+  try {
+    await notificationStore.markAsRead(id)
+    toastStore.notify('Notificação marcada como lida', 'success')
+  } catch (err) {
+    toastStore.notify('Erro ao atualizar notificação', 'error', extractErrorMessage(err))
+  }
+}
 
-// Função para salvar as configurações
-const handleSaveSettings = async () => {
-  const { success, error } = await saveSettings()
-  if (success) {
-    console.log('Configurações salvas com sucesso!')
-  } else {
-    console.error('Erro ao salvar configurações:', error)
+const handleMarkAllRead = async (): Promise<void> => {
+  try {
+    await notificationStore.markAllAsRead()
+    toastStore.notify('Todas as notificações foram marcadas como lidas', 'success')
+  } catch (err) {
+    toastStore.notify('Erro ao atualizar notificações', 'error', extractErrorMessage(err))
   }
 }
 
 onMounted(() => {
-  fetchNotifications();
-  setInterval(fetchNotifications, 86400000); // a cada 1 dia
-});
-
+  void notificationStore.fetchNotifications()
+})
 </script>

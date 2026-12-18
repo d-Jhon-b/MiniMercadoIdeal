@@ -1,22 +1,18 @@
 <template>
-    <button
-      @click="$emit('toggle')"
-      class="lg:hidden p-2 rounded-md text-gray-600 hover:text-gray-900 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-purple-500"
-    >
-      <MenuIcon v-if="!isOpen" class="h-6 w-6" />
-      <XIcon v-else class="h-6 w-6" />
-    </button>
-  </template>
-  
-  <script setup>
-  import { MenuIcon, XIcon } from '@heroicons/vue/outline';
-  
-  defineProps({
-    isOpen: {
-      type: Boolean,
-      default: false
-    }
-  });
-  
-  defineEmits(['toggle']);
-  </script>
+  <button
+    type="button"
+    class="glass-btn-secondary !rounded-xl !p-2"
+    :aria-label="isOpen ? 'Fechar menu' : 'Abrir menu'"
+    @click="$emit('toggle')"
+  >
+    <XMarkIcon v-if="isOpen" class="h-6 w-6" />
+    <Bars3Icon v-else class="h-6 w-6" />
+  </button>
+</template>
+
+<script setup lang="ts">
+import { Bars3Icon, XMarkIcon } from '@heroicons/vue/24/outline'
+
+defineProps<{ isOpen: boolean }>()
+defineEmits<{ (e: 'toggle'): void }>()
+</script>

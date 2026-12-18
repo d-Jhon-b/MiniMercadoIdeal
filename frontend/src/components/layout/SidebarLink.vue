@@ -1,57 +1,56 @@
 <template>
-    <router-link 
-      :to="to" 
-      class="flex items-center text-gray-800 hover:text-black transition-colors" 
-      :class="{ 'font-semibold': isActive }"
+  <router-link
+    :to="to"
+    class="group flex items-center justify-between rounded-2xl px-4 py-3 text-sm font-medium transition-all duration-200"
+    :class="
+      isActive
+        ? 'border border-white/80 bg-white/80 text-purple-900 shadow-glass-sm dark:border-purple-300/30 dark:bg-purple-500/30 dark:text-white'
+        : 'border border-transparent text-purple-950/85 hover:border-white/50 hover:bg-white/45 dark:text-purple-100/80 dark:hover:border-purple-300/20 dark:hover:bg-purple-800/35'
+    "
+  >
+    <span class="flex items-center gap-3">
+      <component :is="iconComponent" class="h-5 w-5 shrink-0" />
+      <span>{{ text }}</span>
+    </span>
+    <span
+      v-if="badge && badge > 0"
+      class="rounded-full bg-purple-600 px-2 py-0.5 text-xs font-semibold text-white shadow-sm"
     >
-      <component :is="iconComponent" class="h-6 w-6 mr-3" />
-      <span class="text-lg">{{ text }}</span>
-    </router-link>
-  </template>
-  
-  <script setup>
-  import { computed } from 'vue';
-  import { useRoute } from 'vue-router';
-  import { 
-    ChartBarIcon, 
-    CubeIcon, 
-    CollectionIcon, 
-    ShoppingCartIcon,
-    TruckIcon,
-    BellIcon
-  } from '@heroicons/vue/outline';
-  
-  const route = useRoute();
-  
-  const props = defineProps({
-    to: {
-      type: String,
-      required: true
-    },
-    icon: {
-      type: String,
-      required: true
-    },
-    text: {
-      type: String,
-      required: true
-    }
-  });
-  
-  const iconMap = {
-    ChartBarIcon,
-    CubeIcon,
-    CollectionIcon,
-    ShoppingCartIcon,
-    TruckIcon,
-    BellIcon
-  };
-  
-  const iconComponent = computed(() => {
-    return iconMap[props.icon];
-  });
-  
-  const isActive = computed(() => {
-    return route.path === props.to;
-  });
-  </script>
+      {{ badge }}
+    </span>
+  </router-link>
+</template>
+
+<script setup lang="ts">
+import { computed, type Component } from 'vue'
+import { useRoute } from 'vue-router'
+import {
+  BellIcon,
+  ChartBarIcon,
+  CubeIcon,
+  ShoppingCartIcon,
+  Squares2X2Icon,
+} from '@heroicons/vue/24/outline'
+
+type IconKey = 'dashboard' | 'produtos' | 'estoque' | 'checkout' | 'notificacoes'
+
+const props = defineProps<{
+  to: string
+  icon: IconKey
+  text: string
+  badge?: number
+}>()
+
+const route = useRoute()
+
+const iconMap: Record<IconKey, Component> = {
+  dashboard: ChartBarIcon,
+  produtos: CubeIcon,
+  estoque: Squares2X2Icon,
+  checkout: ShoppingCartIcon,
+  notificacoes: BellIcon,
+}
+
+const iconComponent = computed(() => iconMap[props.icon])
+const isActive = computed(() => route.path === props.to)
+</script>

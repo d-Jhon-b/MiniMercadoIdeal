@@ -1,30 +1,31 @@
 <template>
-  <div class="flex items-center justify-center min-h-screen bg-purple-300 px-4 sm:px-6">
-    <div class="bg-white p-6 sm:p-8 rounded-lg shadow-lg w-full max-w-md mx-auto">
-      <div class="flex justify-center mb-6 sm:mb-8">
-        <div class="flex items-center">
-          <img
-            src="@/assets/logo.svg"
-            alt="Logo"
-            class="h-16 w-16 sm:h-20 sm:w-20 mr-4 black-logo"
-          />
-          <h1 class="text-xl sm:text-2xl font-bold text-gray-800">
-            Mini Mercado Ideal
-          </h1>
+  <div class="flex min-h-screen items-center justify-center px-4 py-10">
+    <div class="glass-panel w-full max-w-md p-7 sm:p-9">
+      <div class="mb-8 flex flex-col items-center text-center">
+        <div
+          class="mb-4 flex h-20 w-20 items-center justify-center rounded-3xl border border-white/80 bg-white/75 shadow-glass-sm dark:border-purple-300/20 dark:bg-purple-900/50"
+        >
+          <img src="@/assets/logo.svg" alt="Mini Mercado Ideal" class="h-12 w-12 dark:invert" />
         </div>
+        <h1 class="text-2xl font-bold tracking-tight text-purple-950 dark:text-purple-50">
+          Criar Conta
+        </h1>
+        <p class="mt-1 text-sm text-slate-600 dark:text-purple-200/80">
+          Cadastre-se no sistema Mini Mercado Ideal
+        </p>
       </div>
 
-      <form @submit.prevent="handleSubmit" class="space-y-4 sm:space-y-6">
+      <form class="space-y-4" @submit.prevent="handleSubmit">
         <div>
           <BaseInput
             v-model="email"
             type="email"
             placeholder="Email"
-            :icon="MailIcon"
+            autocomplete="email"
+            :icon="EnvelopeIcon"
             @blur="validateEmail"
-            class="text-sm sm:text-base"
           />
-          <p v-if="emailError" class="mt-1 text-xs sm:text-sm text-red-600">
+          <p v-if="emailError" class="mt-1 text-xs text-rose-600 dark:text-rose-300">
             {{ emailError }}
           </p>
         </div>
@@ -33,120 +34,89 @@
           <BaseInput
             v-model="password"
             type="password"
-            placeholder="Senha"
+            placeholder="Senha (mínimo 8 caracteres)"
+            autocomplete="new-password"
             :icon="LockClosedIcon"
-            :showPasswordToggle="true"
+            :show-password-toggle="true"
             @blur="validatePassword"
-            class="text-sm sm:text-base"
           />
-          <p v-if="passwordError" class="mt-1 text-xs sm:text-sm text-red-600">
+          <p v-if="passwordError" class="mt-1 text-xs text-rose-600 dark:text-rose-300">
             {{ passwordError }}
           </p>
         </div>
 
-        <BaseButton
-          type="submit"
-          class="w-full bg-purple-400 hover:bg-purple-500 text-white font-medium py-2.5 sm:py-3 rounded-lg transition-colors"
-          :loading="isLoading"
-        >
-          {{ isLoading ? 'Cadastrando...' : 'Cadastrar' }}
+        <BaseButton type="submit" :loading="authStore.isLoading">
+          {{ authStore.isLoading ? 'Cadastrando...' : 'Cadastrar' }}
         </BaseButton>
 
-        <div class="text-center">
+        <div class="pt-2 text-center">
           <router-link
             to="/login"
-            class="text-sm sm:text-base text-gray-600 hover:text-gray-800 transition-colors"
+            class="text-sm font-medium text-purple-700 hover:text-purple-900 dark:text-purple-300 dark:hover:text-purple-100"
           >
-            Voltar para Login
+            Já possui conta? Voltar para Login
           </router-link>
         </div>
       </form>
     </div>
-
-    <!-- Pop-up -->
-    <Transition
-      enter-active-class="transform transition duration-300 ease-out"
-      enter-from-class="translate-y-2 opacity-0"
-      enter-to-class="translate-y-0 opacity-100"
-      leave-active-class="transform transition duration-200 ease-in"
-      leave-from-class="translate-y-0 opacity-100"
-      leave-to-class="translate-y-2 opacity-0"
-    >
-      <div
-        v-if="showSuccessMessage"
-        class="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-white rounded-full shadow-lg px-4 py-2 flex items-center text-sm sm:text-base"
-      >
-        <CheckCircleIcon class="h-5 w-5 sm:h-6 sm:w-6 text-green-500 mr-2" />
-        <span>Cadastro realizado com sucesso!</span>
-      </div>
-    </Transition>
   </div>
 </template>
 
-<script setup>
-import { ref } from "vue";
-import { useRouter } from "vue-router";
-import { MailIcon, LockClosedIcon, CheckCircleIcon } from "@heroicons/vue/outline";
-import BaseInput from "@/components/ui/Login/BaseInput.vue";
-import BaseButton from "@/components/ui/Login/BaseButton.vue";
-import { useAuth } from "@/composables/useAuth";
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { EnvelopeIcon, LockClosedIcon } from '@heroicons/vue/24/outline'
 
-const router = useRouter();
-const email = ref("");
-const password = ref("");
-const isLoading = ref(false);
-const emailError = ref("");
-const passwordError = ref("");
-const showSuccessMessage = ref(false);
-const nome = ref("");
-const { register } = useAuth();
+import BaseButton from '@/components/ui/Login/BaseButton.vue'
+import BaseInput from '@/components/ui/Login/BaseInput.vue'
+import { useAuthStore } from '@/stores/useAuthStore'
+import { useToastStore } from '@/stores/useToastStore'
 
-const validateEmail = () => {
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!email.value) {
-    emailError.value = "Email é obrigatório";
-  } else if (!emailRegex.test(email.value)) {
-    emailError.value = "Email inválido";
+const router = useRouter()
+const authStore = useAuthStore()
+const toastStore = useToastStore()
+
+const email = ref('')
+const password = ref('')
+const emailError = ref('')
+const passwordError = ref('')
+
+const validateEmail = (): void => {
+  const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+  if (!email.value.trim()) {
+    emailError.value = 'Email é obrigatório.'
+  } else if (!regex.test(email.value.trim())) {
+    emailError.value = 'Informe um email válido.'
   } else {
-    emailError.value = "";
+    emailError.value = ''
   }
-};
+}
 
-const validatePassword = () => {
+const validatePassword = (): void => {
   if (!password.value) {
-    passwordError.value = "Senha é obrigatória";
-  } else if (password.value.length < 6) {
-    passwordError.value = "A senha deve ter no mínimo 6 caracteres";
+    passwordError.value = 'Senha é obrigatória.'
+  } else if (password.value.length < 8) {
+    passwordError.value = 'A senha deve conter no mínimo 8 caracteres.'
   } else {
-    passwordError.value = "";
+    passwordError.value = ''
   }
-};
+}
 
-const handleSubmit = async () => {
-  validateEmail();
-  validatePassword();
-
-  if (emailError.value || passwordError.value) return;
+const handleSubmit = async (): Promise<void> => {
+  validateEmail()
+  validatePassword()
+  if (emailError.value || passwordError.value) return
 
   try {
-    isLoading.value = true;
-
-    await register(email.value, password.value);
-    showSuccessMessage.value = true;
-
-    setTimeout(() => {
-      router.push("/login");
-    }, 2000);
-  } catch (error) {
-    console.error("Erro ao cadastrar:", error);
-  } finally {
-    isLoading.value = false;
+    await authStore.register({ email: email.value.trim(), senha: password.value })
+    toastStore.notify('Cadastro realizado com sucesso!', 'success', 'Faça login para acessar.')
+    await router.push({ name: 'login' })
+  } catch (err) {
+    toastStore.notify(
+      'Não foi possível cadastrar',
+      'error',
+      err instanceof Error ? err.message : undefined,
+    )
   }
-};
-</script>
-
-<style scoped>
-.black-logo {
-  filter: brightness(0) saturate(100%);
 }
-</style>
+</script>

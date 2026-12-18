@@ -1,73 +1,64 @@
 <template>
-  <div class="relative">
-    <div
-      class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none"
+  <div class="relative flex items-center">
+    <component
+      :is="icon"
       v-if="icon"
-    >
-      <component :is="icon" class="h-5 w-5 text-gray-400" />
-    </div>
-
-    <input
-      :type="showPassword ? 'text' : type"
-      :value="modelValue"
-      @input="$emit('update:modelValue', $event.target.value)"
-      class="w-full py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-300"
-      :class="{
-        'pl-10': icon,
-        'pr-10': showPasswordToggle && type === 'password',
-        'pl-3': !icon,
-      }"
-      :placeholder="placeholder"
-      autocomplete="new-password"
+      class="pointer-events-none absolute left-3.5 h-5 w-5 text-purple-500/80 dark:text-purple-300/75"
     />
-
+    <input
+      :value="modelValue"
+      :type="computedType"
+      :placeholder="placeholder"
+      :required="required"
+      :autocomplete="autocomplete"
+      class="glass-input"
+      :class="{ 'pl-11': Boolean(icon), 'pr-11': showPasswordToggle }"
+      @input="$emit('update:modelValue', ($event.target as HTMLInputElement).value)"
+      @blur="$emit('blur')"
+    />
     <button
-      v-if="showPasswordToggle && type === 'password'"
+      v-if="showPasswordToggle"
       type="button"
-      @click="togglePassword"
-      class="absolute inset-y-0 right-0 flex items-center pr-3 cursor-pointer"
+      class="absolute right-3 text-slate-500 transition-colors hover:text-purple-600 dark:text-purple-300"
+      :aria-label="isPasswordVisible ? 'Ocultar senha' : 'Mostrar senha'"
+      @click="isPasswordVisible = !isPasswordVisible"
     >
-      <EyeIcon
-        v-if="!showPassword"
-        class="h-5 w-5 text-gray-400 hover:text-gray-600"
-      />
-      <EyeOffIcon v-else class="h-5 w-5 text-gray-400 hover:text-gray-600" />
+      <EyeSlashIcon v-if="isPasswordVisible" class="h-5 w-5" />
+      <EyeIcon v-else class="h-5 w-5" />
     </button>
   </div>
 </template>
 
-<script setup>
-import { ref } from "vue";
-import { EyeIcon, EyeOffIcon } from "@heroicons/vue/outline";
+<script setup lang="ts">
+import { computed, ref, type Component } from 'vue'
+import { EyeIcon, EyeSlashIcon } from '@heroicons/vue/24/outline'
 
-const props = defineProps({
-  modelValue: {
-    type: [String, Number],
-    default: "",
+const props = withDefaults(
+  defineProps<{
+    modelValue: string
+    type?: string
+    placeholder?: string
+    icon?: Component
+    showPasswordToggle?: boolean
+    required?: boolean
+    autocomplete?: string
+  }>(),
+  {
+    type: 'text',
+    placeholder: '',
+    showPasswordToggle: false,
+    required: false,
+    autocomplete: 'off',
   },
-  placeholder: {
-    type: String,
-    default: "",
-  },
-  type: {
-    type: String,
-    default: "text",
-  },
-  icon: {
-    type: [Object, Function],
-    default: null,
-  },
-  showPasswordToggle: {
-    type: Boolean,
-    default: false,
-  },
-});
+)
 
-defineEmits(["update:modelValue"]);
+defineEmits<{
+  (e: 'update:modelValue', value: string): void
+  (e: 'blur'): void
+}>()
 
-const showPassword = ref(false);
-
-const togglePassword = () => {
-  showPassword.value = !showPassword.value;
-};
+const isPasswordVisible = ref(false)
+const computedType = computed(() =>
+  props.showPasswordToggle && isPasswordVisible.value ? 'text' : props.type,
+)
 </script>
