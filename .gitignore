@@ -49,6 +49,8 @@ frontend/build/
 frontend/coverage/
 docs/.vitepress/cache/
 docs/.vitepress/dist/
+docs/backend/
+docs/frontend/
 *.tsbuildinfo
 
 # ============================================
