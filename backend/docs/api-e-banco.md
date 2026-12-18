@@ -46,21 +46,24 @@
 
 ---
 
-## 2. Configuração com NeonTech (PostgreSQL) e Alembic
+## 2. Configuração com NeonTech (PostgreSQL), Alembic e Render (Docker)
 
-1. Copie `backend/.env.example` para `backend/.env`.
+1. Copie `backend/.env.example` para `backend/.env` (ou cadastre nas variáveis de ambiente do Render).
 2. Cole a *connection string* do seu projeto NeonTech em `DATABASE_URL`:
    ```env
-   DATABASE_URL=postgresql+psycopg://USER:PASSWORD@ep-xxxx.us-east-2.aws.neon.tech/neondb?sslmode=require
+   DATABASE_URL=postgresql://USER:PASSWORD@ep-xxxx-pooler.sa-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require
+   DIRECT_DATABASE_URL=  # Opcional: URL direta sem "-pooler" usada pelo Alembic
    SECRET_KEY=<chave-gerada-com-secrets-token-urlsafe-64>
    ```
-   *(A configuração normaliza automaticamente prefixos `postgres://` ou `postgresql://` para `postgresql+psycopg://`.)*
-3. Execute as migrações:
+   - A aplicação normaliza automaticamente `postgres://` e `postgresql://` para `postgresql+psycopg://`.
+   - Ao detectar `-pooler` na URL (PgBouncer do Neon em *transaction pooling*), `session.py` e `alembic/env.py` configuram automaticamente `prepare_threshold=None` no `psycopg` v3 para evitar erros de *prepared statements*.
+3. **Deploy automático no Render (Docker):**
+   - O arquivo `render.yaml` na raiz já define `rootDir: backend`, `dockerfilePath: ./Dockerfile` e `healthCheckPath: /health`.
+   - Ao subir o container, `/app/entrypoint.sh` executa `alembic upgrade head` automaticamente contra o NeonTech e inicia o `uvicorn` respeitando `${PORT:-8000}` (porta dinâmica do Render).
+   - Se `ADMIN_SEED_EMAIL` e `ADMIN_SEED_PASSWORD` estiverem preenchidos e a tabela `usuarios` estiver vazia, o primeiro usuário `admin` é criado automaticamente no *startup*.
+4. **Execução local manual:**
    ```bash
    cd backend
    alembic upgrade head
-   ```
-4. Inicie a API:
-   ```bash
    uvicorn app.main:app --reload
    ```

@@ -6,10 +6,16 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
+from app.core.security import PasswordHasherService
+from app.domain.entities.usuario import UsuarioEntity
+from app.domain.enums import UserRole
 from app.domain.exceptions import DomainError
+from app.infrastructure.database.session import SessionLocal
+from app.infrastructure.repositories.usuario_repository_impl import SQLAlchemyUsuarioRepository
 from app.presentation.routers.auth_router import router as auth_router
 from app.presentation.routers.dashboard_router import router as dashboard_router
 from app.presentation.routers.notificacoes_router import router as notificacoes_router
@@ -20,11 +26,46 @@ from app.presentation.routers.ws_router import router as ws_router
 logger = logging.getLogger(__name__)
 
 
+def seed_initial_admin(session: Session, settings: Settings) -> bool:
+    """Optionally create an initial ADMIN user if database is empty and seed vars are set."""
+    if not settings.admin_seed_email or not settings.admin_seed_password:
+        return False
+    if len(settings.admin_seed_password) < 8:
+        logger.warning("ADMIN_SEED_PASSWORD ignorada: deve ter no mínimo 8 caracteres.")
+        return False
+
+    repo = SQLAlchemyUsuarioRepository(session)
+    if repo.count_all() > 0:
+        return False
+
+    hasher = PasswordHasherService()
+    admin = UsuarioEntity(
+        id=None,
+        email=settings.admin_seed_email.lower().strip(),
+        senha_hash=hasher.hash_password(settings.admin_seed_password),
+        role=UserRole.ADMIN,
+        ativo=True,
+    )
+    repo.create(admin)
+    logger.info("Usuário administrador inicial criado via seed: %s", admin.email)
+    return True
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings: Settings = app.state.settings
     configure_logging(debug=settings.debug)
     logger.info("Iniciando %s no ambiente '%s'", settings.app_name, settings.app_env)
+
+    if settings.app_env != "test" and settings.admin_seed_email and settings.admin_seed_password:
+        session = SessionLocal()
+        try:
+            seed_initial_admin(session, settings)
+        except Exception as exc:
+            logger.warning("Falha ao executar seed inicial de admin: %s", exc)
+        finally:
+            session.close()
+
     yield
     logger.info("Encerrando %s", settings.app_name)
 
