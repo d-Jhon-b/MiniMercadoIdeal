@@ -1,119 +1,102 @@
 <template>
-  <div class="bg-purple-300 text-white p-4 rounded shadow flex flex-col">
-    <h2 class="text-lg font-semibold mb-2">
-      Resumo Checkout
-      <div class="text-sm font-normal text-white/70">
-        {{ cart.length }} {{ cart.length === 1 ? 'item' : 'itens' }} no carrinho
-      </div>
-    </h2>
-
-    <div class="flex-1 overflow-y-auto max-h-[50vh] lg:max-h-[60vh]">
-      <div
-        v-for="(item, index) in cart"
-        :key="item.id"
-        class="mb-2 bg-white text-black rounded p-2"
+  <div class="glass-panel flex flex-col gap-4 p-5">
+    <div class="flex items-center justify-between">
+      <h3 class="text-base font-semibold text-slate-900 dark:text-purple-50">Resumo da Saída</h3>
+      <button
+        v-if="cart.length > 0"
+        type="button"
+        class="text-xs font-medium text-rose-600 hover:underline dark:text-rose-300"
+        @click="$emit('clear')"
       >
-        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-          <div class="flex-1">
-            <div class="font-semibold">{{ item.nome }}</div>
-            <div class="text-sm text-gray-500">
-              {{ formatarPreco(item.preco) }} cada
-            </div>
-          </div>
-          <div class="flex flex-col items-end gap-1">
-            <div class="flex items-center gap-2">
-              <button 
-                class="w-8 h-8 rounded-full bg-purple-100 hover:bg-purple-200 text-purple-700 text-lg"
-                @click="decrementar(index)"
-              >
-                −
-              </button>
-
-              <span class="w-8 text-center">{{ item.quantidade || 1 }}</span>
-
-              <button 
-                class="w-8 h-8 rounded-full bg-purple-100 hover:bg-purple-200 text-purple-700 text-lg"
-                @click="incrementar(index)"
-              >
-                +
-              </button>
-            </div>
-            <div class="font-semibold">
-              R$ {{ formatarPreco(item.preco * (item.quantidade || 1)) }}
-            </div>
-          </div>
-        </div>
-        <button
-          @click="$emit('remove', index)"
-          class="text-sm text-red-500 hover:text-red-700 mt-2"
-        >
-          Remover
-        </button>
-      </div>
+        Limpar
+      </button>
     </div>
 
-    <div class="mt-4 space-y-3">
-      <hr class="border-white/40" />
-      
-      <div class="flex justify-between font-semibold text-lg">
-        <span>Total:</span>
-        <span>R$ {{ formatarPreco(total) }}</span>
+    <div v-if="cart.length === 0" class="py-8 text-center text-sm text-slate-500 dark:text-purple-300/70">
+      Seu carrinho de saída está vazio.
+    </div>
+
+    <ul v-else class="divide-y divide-purple-200/50 dark:divide-purple-300/15">
+      <li v-for="(item, index) in cart" :key="item.produto.id" class="flex items-center justify-between gap-3 py-3">
+        <div class="min-w-0">
+          <p class="truncate text-sm font-medium text-slate-900 dark:text-purple-50">
+            {{ item.produto.nome }}
+          </p>
+          <p class="text-xs text-slate-500 dark:text-purple-300/75">
+            R$ {{ item.produto.preco.toFixed(2).replace('.', ',') }} / un.
+          </p>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button
+            type="button"
+            class="glass-btn-secondary !h-7 !w-7 !rounded-lg !p-0"
+            @click="$emit('update-quantity', { index, quantidade: item.quantidade - 1 })"
+          >
+            -
+          </button>
+          <span class="w-7 text-center text-sm font-semibold">{{ item.quantidade }}</span>
+          <button
+            type="button"
+            class="glass-btn-secondary !h-7 !w-7 !rounded-lg !p-0"
+            @click="$emit('update-quantity', { index, quantidade: item.quantidade + 1 })"
+          >
+            +
+          </button>
+          <button
+            type="button"
+            class="ml-1 rounded-lg p-1 text-rose-500 hover:bg-rose-100/70 dark:hover:bg-rose-500/20"
+            aria-label="Remover item"
+            @click="$emit('remove', index)"
+          >
+            <TrashIcon class="h-4 w-4" />
+          </button>
+        </div>
+      </li>
+    </ul>
+
+    <div class="border-t border-purple-200/60 pt-4 dark:border-purple-300/15">
+      <div class="mb-4 flex items-center justify-between text-sm">
+        <span class="text-slate-600 dark:text-purple-200">Total estimado</span>
+        <span class="text-lg font-bold text-purple-700 dark:text-purple-200">
+          R$ {{ totalValue.toFixed(2).replace('.', ',') }}
+        </span>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        <button
-          class="w-full bg-white text-purple-700 font-bold py-3 px-4 rounded hover:bg-purple-50"
-          @click="$emit('finalize')"
-        >
-          Finalizar
-        </button>
-        <button
-          class="w-full bg-white text-purple-700 py-3 px-4 rounded hover:bg-purple-50"
-          @click="$emit('clear')"
-        >
-          Limpar
-        </button>
-      </div>
+      <button
+        type="button"
+        :disabled="cart.length === 0 || loading"
+        class="glass-btn-primary w-full"
+        @click="$emit('finalize')"
+      >
+        {{ loading ? 'Processando...' : 'Finalizar Saída de Estoque' }}
+      </button>
     </div>
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
+import { TrashIcon } from '@heroicons/vue/24/outline'
 
-const props = defineProps({
-  cart: {
-    type: Array,
-    default: () => []
-  }
-})
+import type { CartItem } from '@/types/product'
 
-const emit = defineEmits(['remove', 'finalize', 'clear', 'update-quantity'])
-
-const total = computed(() =>
-  props.cart.reduce((sum, item) => {
-    const preco = Number(item.preco)
-    const quantidade = Number(item.quantidade) || 1
-    return sum + (isNaN(preco) ? 0 : preco * quantidade)
-  }, 0)
+const props = withDefaults(
+  defineProps<{
+    cart: CartItem[]
+    loading?: boolean
+  }>(),
+  { loading: false },
 )
 
-function formatarPreco(valor) {
-  const preco = Number(valor)
-  return isNaN(preco) ? '0,00' : preco.toFixed(2).replace('.', ',')
-}
+defineEmits<{
+  (e: 'remove', index: number): void
+  (e: 'clear'): void
+  (e: 'finalize'): void
+  (e: 'update-quantity', payload: { index: number; quantidade: number }): void
+}>()
 
-function incrementar(index) {
-  const item = props.cart[index]
-  const novaQuantidade = (item.quantidade || 1) + 1
-  emit('update-quantity', { index, quantidade: novaQuantidade })
-}
-
-function decrementar(index) {
-  const item = props.cart[index]
-  const quantidadeAtual = item.quantidade || 1
-  if (quantidadeAtual > 1) {
-    emit('update-quantity', { index, quantidade: quantidadeAtual - 1 })
-  }
-}
+const totalValue = computed(() =>
+  props.cart.reduce((acc, item) => acc + item.produto.preco * item.quantidade, 0),
+)
 </script>

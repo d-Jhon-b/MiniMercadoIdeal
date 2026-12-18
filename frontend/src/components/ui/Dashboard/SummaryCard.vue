@@ -1,39 +1,39 @@
 <template>
-<div
-  :class="['w-full h-full p-4 rounded-2xl shadow cursor-pointer transition-all hover:shadow-md', color]"
-  @click="$emit('click')"
->
-    <div class="flex flex-col items-center text-center">
-      <div class="summary-card-icon p-2 rounded-full mb-2 bg-white">
-        <component :is="icon" class="h-6 w-6" />
-      </div>
-      <h3 class="text-sm font-medium text-gray-600">{{ title }}</h3>
-      <p class="text-2xl font-bold my-1">{{ value }}</p>
-      <p
-        v-if="change"
-        class="text-xs"
-        :class="changeColor"
-      >
-        {{ change }}
+  <button
+    type="button"
+    class="glass-card flex w-full items-center justify-between p-5 text-left"
+    @click="$emit('click')"
+  >
+    <div>
+      <p class="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-purple-300/80">
+        {{ title }}
+      </p>
+      <p class="mt-2 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+        {{ value }}
+      </p>
+      <p v-if="subtitle" class="mt-1 text-xs text-slate-500 dark:text-purple-200/75">
+        {{ subtitle }}
       </p>
     </div>
-  </div>
+    <div
+      class="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/70 shadow-sm backdrop-blur-md dark:border-purple-300/20"
+      :class="accentClass"
+    >
+      <component :is="icon" class="h-6 w-6" />
+    </div>
+  </button>
 </template>
 
-<script setup>
-import { computed } from 'vue'
+<script setup lang="ts">
+import type { Component } from 'vue'
 
-const props = defineProps({
-  title: String,
-  value: [String, Number],
-  icon: [Object, String, Function], // <-- Aqui está o fix
-  color: String,
-  change: String
-})
+defineProps<{
+  title: string
+  value: number | string
+  icon: Component
+  accentClass?: string
+  subtitle?: string
+}>()
 
-defineEmits(['click'])
-
-const changeColor = computed(() =>
-  props.change?.startsWith('+') ? 'text-green-600' : 'text-red-600'
-)
+defineEmits<{ (e: 'click'): void }>()
 </script>

@@ -1,218 +1,220 @@
 <template>
-  <div class="p-6 dashboard-container" :class="{ 'fade-in': onMounted }">
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6 items-stretch">
+  <div class="space-y-6">
+    <div class="flex items-center justify-between">
+      <p class="text-sm text-slate-600 dark:text-purple-200/80">
+        Visão geral em tempo real do seu inventário
+      </p>
+      <span
+        class="inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/55 px-3 py-1 text-xs font-medium backdrop-blur-md dark:border-purple-300/20 dark:bg-purple-900/40"
+      >
+        <span
+          class="h-2 w-2 rounded-full"
+          :class="dashboardStore.isRealtimeConnected ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'"
+        />
+        {{ dashboardStore.isRealtimeConnected ? 'Tempo real ativo' : 'Sincronização REST' }}
+      </span>
+    </div>
+
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       <SummaryCard
         title="Total de Produtos"
-        :value="dashboardStats.totalProducts"
+        :value="dashboardStore.stats.total_produtos"
         :icon="CubeIcon"
-        color="bg-blue-100"
-        :change="dashboardStats.totalProductsTrend"
+        accent-class="bg-blue-100/80 text-blue-600 dark:bg-blue-500/20 dark:text-blue-300"
+        subtitle="Itens ativos no catálogo"
         @click="navigateTo('/produtos')"
       />
       <SummaryCard
-        title="Produtos em Baixo estoque"
-        :value="dashboardStats.lowStockProducts"
-        :icon="ExclamationIcon"
-        color="bg-yellow-100"
-        :change="dashboardStats.lowStockProductsTrend"
+        title="Baixo Estoque"
+        :value="dashboardStore.stats.produtos_baixo_estoque"
+        :icon="ExclamationTriangleIcon"
+        accent-class="bg-amber-100/80 text-amber-600 dark:bg-amber-500/20 dark:text-amber-300"
+        subtitle="Abaixo ou no limite mínimo"
         @click="navigateTo('/estoque')"
       />
       <SummaryCard
         title="Saída de Produtos"
-        :value="dashboardStats.productOutput"
-        :icon="ArrowUpIcon"
-        color="bg-green-100"
-        :change="dashboardStats.productOutputTrend"
+        :value="dashboardStore.stats.saida_produtos"
+        :icon="ArrowUpTrayIcon"
+        accent-class="bg-emerald-100/80 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300"
+        subtitle="Unidades movimentadas"
         @click="navigateTo('/checkout')"
       />
     </div>
 
-    <div class="bg-white rounded-2xl shadow mb-6">
-      <div class="p-6 border-b border-gray-200">
-        <div class="flex flex-col sm:flex-row justify-between items-center gap-4 mb-6">
-          <h2 class="text-lg font-semibold">Atividade Recente</h2>
-        </div>
+    <div class="glass-panel overflow-hidden">
+      <div
+        class="flex flex-col justify-between gap-4 border-b border-purple-200/50 p-5 sm:flex-row sm:items-center dark:border-purple-300/15"
+      >
+        <h3 class="text-base font-semibold text-slate-900 dark:text-purple-50">
+          Atividade Recente
+        </h3>
+        <input
+          v-model="searchQuery"
+          type="text"
+          placeholder="Filtrar atividades..."
+          class="glass-input max-w-xs !py-1.5 text-xs"
+        />
+      </div>
 
-        <!-- Tabela -->
-        <div class="overflow-x-auto">
-          <table class="w-full">
-            <thead class="bg-gray-50">
-              <tr>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Tipo
-                </th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Descrição
-                </th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Quantidade
-                </th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Data/Hora
-                </th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-200">
-              <tr v-for="item in paginatedActivities" :key="item.id" class="hover:bg-gray-50">
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <span :class="getActivityTypeClass(item.tipo)" class="px-2 py-1 text-xs rounded-full">
-                    {{ item.tipo }}
-                  </span>
-                </td>
-                <td class="px-6 py-4">{{ item.descricao }}</td>
-                <td class="px-6 py-4">{{ item.value }}</td>
-                <td class="px-6 py-4 text-gray-500">{{ item.time }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="flex flex-col sm:flex-row justify-between items-center gap-4 mt-6">
-          <div class="flex items-center gap-2">
-            <span class="text-sm text-gray-600">Itens por página:</span>
-            <select
-              v-model="itemsPerPage"
-              class="border rounded-md px-2 py-1 text-sm"
-              @change="currentPage = 1"
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead>
+            <tr
+              class="border-b border-purple-200/50 bg-white/35 text-xs uppercase text-slate-500 dark:border-purple-300/15 dark:bg-purple-900/30 dark:text-purple-300/80"
             >
-              <option v-for="option in itemsPerPageOptions" :key="option" :value="option">
-                {{ option }}
-              </option>
-            </select>
-          </div>
-
-          <div class="text-sm text-gray-600">
-            Página {{ currentPage }} de {{ totalPages }}
-            ({{ filteredActivities.length }} itens)
-          </div>
-
-          <div class="flex gap-2">
-            <button
-              v-for="page in totalPages"
-              :key="page"
-              @click="currentPage = page"
-              class="px-3 py-1 rounded-md text-sm"
-              :class="[
-                currentPage === page
-                  ? 'bg-purple-500 text-white'
-                  : 'text-gray-700 hover:bg-gray-50 border border-gray-300'
-              ]"
+              <th class="px-5 py-3">Tipo</th>
+              <th class="px-5 py-3">Descrição</th>
+              <th class="px-5 py-3">Qtd.</th>
+              <th class="px-5 py-3">Data/Hora</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-purple-100/70 dark:divide-purple-300/10">
+            <tr v-if="paginatedActivities.length === 0">
+              <td colspan="4" class="px-5 py-8 text-center text-slate-500 dark:text-purple-300/70">
+                Nenhuma atividade registrada ainda.
+              </td>
+            </tr>
+            <tr
+              v-for="item in paginatedActivities"
+              :key="item.id"
+              class="transition-colors hover:bg-white/40 dark:hover:bg-purple-800/20"
             >
-              {{ page }}
-            </button>
-          </div>
+              <td class="whitespace-nowrap px-5 py-3.5">
+                <span
+                  :class="activityBadge(item.tipo)"
+                  class="rounded-full px-2.5 py-0.5 text-xs font-medium"
+                >
+                  {{ item.tipo }}
+                </span>
+              </td>
+              <td class="px-5 py-3.5 text-slate-800 dark:text-purple-100">{{ item.descricao }}</td>
+              <td class="px-5 py-3.5 font-medium">{{ item.quantidade }}</td>
+              <td class="whitespace-nowrap px-5 py-3.5 text-xs text-slate-500 dark:text-purple-300/75">
+                {{ formatTimestamp(item.data_hora) }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div
+        v-if="totalPages > 1"
+        class="flex items-center justify-between border-t border-purple-200/50 px-5 py-3.5 text-xs dark:border-purple-300/15"
+      >
+        <span class="text-slate-600 dark:text-purple-300/80">
+          Página {{ currentPage }} de {{ totalPages }} ({{ filteredActivities.length }} registros)
+        </span>
+        <div class="flex gap-1.5">
+          <button
+            v-for="page in totalPages"
+            :key="page"
+            type="button"
+            class="rounded-lg px-2.5 py-1 font-medium transition-colors"
+            :class="
+              currentPage === page
+                ? 'bg-purple-600 text-white shadow-sm'
+                : 'border border-white/70 bg-white/50 text-slate-700 hover:bg-white/80 dark:border-purple-300/20 dark:bg-purple-900/40 dark:text-purple-200'
+            "
+            @click="currentPage = page"
+          >
+            {{ page }}
+          </button>
         </div>
       </div>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
       <ActionCard
-        title="Adicionar novo Produto"
-        description="Registrar novo item no estoque"
-        color="bg-purple-200"
+        title="Adicionar Novo Produto"
+        description="Cadastro manual ou importação de Nota Fiscal PDF"
         :icon="PlusIcon"
+        accent-class="bg-purple-200/80 text-purple-700 dark:bg-purple-500/25 dark:text-purple-200"
         @click="navigateTo('/produtos')"
       />
       <ActionCard
-        title="Atualizar Estoque"
-        description="Ajustar quantidades"
-        color="bg-blue-200"
-        :icon="PencilIcon"
+        title="Gerenciar Estoque"
+        description="Consultar validade, ajustar quantidades e editar itens"
+        :icon="PencilSquareIcon"
+        accent-class="bg-blue-200/80 text-blue-700 dark:bg-blue-500/25 dark:text-blue-200"
         @click="navigateTo('/estoque')"
       />
     </div>
   </div>
 </template>
 
-<script setup>
-import { ref, computed, onMounted } from 'vue';
-import { 
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import {
+  ArrowUpTrayIcon,
   CubeIcon,
-  ExclamationIcon,
-  TruckIcon,
-  ArrowUpIcon,
+  ExclamationTriangleIcon,
+  PencilSquareIcon,
   PlusIcon,
-  PencilIcon,
-  SearchIcon
-} from "@heroicons/vue/outline";
-import { useRouter } from "vue-router";
-import { useDashboard } from "@/composables/useDashboard";
-import SummaryCard from "../components/ui/Dashboard/SummaryCard.vue";
-import ActionCard from "../components/ui/Dashboard/ActionCard.vue";
-import api from "@/services/api";
+} from '@heroicons/vue/24/outline'
 
-const router = useRouter();
-const { dashboardStats } = useDashboard();
+import ActionCard from '@/components/ui/Dashboard/ActionCard.vue'
+import SummaryCard from '@/components/ui/Dashboard/SummaryCard.vue'
+import { useAuthStore } from '@/stores/useAuthStore'
+import { useDashboardStore } from '@/stores/useDashboardStore'
+import type { TipoAtividade } from '@/types/dashboard'
 
-const navigateTo = (path) => {
-  router.push(path);
-};
+const router = useRouter()
+const authStore = useAuthStore()
+const dashboardStore = useDashboardStore()
 
-// Pesquisa e paginação
-const searchQuery = ref('');
-const currentPage = ref(1);
-const itemsPerPage = ref(10);
-const itemsPerPageOptions = [10, 20, 50];
+const searchQuery = ref('')
+const currentPage = ref(1)
+const itemsPerPage = 10
 
-const activities = ref([]);
-
-const fetchActivities = async () => {
-  try {
-    const response = await api.get("/api/dashboard/stats");
-    console.log(response.data.data.atividades_recentes);
-    activities.value = Array.isArray(response.data?.data?.atividades_recentes)
-      ? response.data.data.atividades_recentes
-      : [];
-  } catch (error) {
-    console.error("Erro ao buscar atividades:", error);
-  }
-};
-
-
-
-
-// Filtro das atividades com base na pesquisa
 const filteredActivities = computed(() => {
-  if (!searchQuery.value) return activities.value;
-  
-  const query = searchQuery.value.toLowerCase();
-  return activities.value.filter(item => 
-    item.descricao.toLowerCase().includes(query) || // 
-    item.tipo.toLowerCase().includes(query) ||      //
-    String(item.value).toLowerCase().includes(query) || 
-    item.time.toLowerCase().includes(query)
-  );
-});
+  const list = dashboardStore.stats.atividades_recentes
+  if (!searchQuery.value.trim()) return list
+  const q = searchQuery.value.toLowerCase()
+  return list.filter(
+    (item) => item.descricao.toLowerCase().includes(q) || item.tipo.toLowerCase().includes(q),
+  )
+})
 
+const totalPages = computed(() => Math.max(1, Math.ceil(filteredActivities.value.length / itemsPerPage)))
 
 const paginatedActivities = computed(() => {
-  const start = (currentPage.value - 1) * itemsPerPage.value;
-  const end = start + itemsPerPage.value;
-  return filteredActivities.value.slice(start, end);
-});
+  const start = (currentPage.value - 1) * itemsPerPage
+  return filteredActivities.value.slice(start, start + itemsPerPage)
+})
 
-const totalPages = computed(() => {
-  const length = filteredActivities.value?.length || 0;
-  const perPage = itemsPerPage.value || 10;
+watch(searchQuery, () => {
+  currentPage.value = 1
+})
 
-  console.log('length:', length, 'perPage:', perPage);
+const navigateTo = (path: string): void => {
+  void router.push(path)
+}
 
-  return Math.ceil(length / perPage);
-});
+const activityBadge = (tipo: TipoAtividade): string => {
+  const map: Record<TipoAtividade, string> = {
+    Adição: 'bg-emerald-100/85 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-200',
+    Atualização: 'bg-blue-100/85 text-blue-700 dark:bg-blue-500/20 dark:text-blue-200',
+    Saída: 'bg-purple-100/85 text-purple-700 dark:bg-purple-500/20 dark:text-purple-200',
+    Alerta: 'bg-amber-100/85 text-amber-700 dark:bg-amber-500/20 dark:text-amber-200',
+    Exclusão: 'bg-rose-100/85 text-rose-700 dark:bg-rose-500/20 dark:text-rose-200',
+  }
+  return map[tipo] || 'bg-slate-100 text-slate-700'
+}
 
+const formatTimestamp = (value?: string | null): string => {
+  if (!value) return '—'
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString('pt-BR')
+}
 
-const getActivityTypeClass = (tipo) => {
-  const classes = {
-    'Adição': 'bg-green-100 text-green-800',
-    'Atualização': 'bg-blue-100 text-blue-800',
-    'Alerta': 'bg-red-100 text-red-800',
-    'Entrega': 'bg-purple-100 text-purple-800'
-  };
-  return classes[tipo] || 'bg-gray-100 text-gray-800';
-};
+onMounted(async () => {
+  await dashboardStore.fetchStats()
+  dashboardStore.connectRealtime(authStore.token)
+})
 
-onMounted(() => {
-  fetchActivities();
-});
-
+onUnmounted(() => {
+  dashboardStore.disconnectRealtime()
+})
 </script>

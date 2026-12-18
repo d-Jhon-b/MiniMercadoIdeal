@@ -1,445 +1,324 @@
 <template>
-  <div class="p-4 sm:p-6">
-    <div class="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-6">
-      <!-- Registro Manual -->
-      <div class="bg-white rounded-xl shadow p-4 sm:p-6">
-        <h2 class="text-lg font-semibold mb-4 sm:mb-6">Registro Manual de Produtos</h2>
-        
-        <form @submit.prevent="handleManualRegister" class="space-y-4">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">
-                Nome do Produto
-              </label>
-              <input
-                v-model="manualForm.name"
-                type="text"
-                class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-purple-300 focus:outline-none text-sm sm:text-base"
-                required
-              />
-            </div>
+  <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+    <!-- Registro Manual -->
+    <div class="glass-panel p-6">
+      <h2 class="mb-5 text-lg font-semibold text-slate-900 dark:text-purple-50">
+        Registro Manual de Produto
+      </h2>
 
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">
-                Categoria
-              </label>
-              <select
-                v-model="manualForm.category"
-                class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-purple-300 focus:outline-none text-sm sm:text-base"
-                required
-              >
-                <option value="">Selecione uma categoria</option>
-                <option v-for="category in categories" :key="category" :value="category">
-                  {{ category }}
-                </option>
-              </select>
-            </div>
-          </div>
-
+      <form class="space-y-4" @submit.prevent="handleManualRegister">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">
-              Descrição
+            <label class="mb-1 block text-xs font-medium text-slate-600 dark:text-purple-200">
+              Nome do Produto
             </label>
-            <textarea
-              v-model="manualForm.description"
-              rows="3"
-              class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-purple-300 focus:outline-none text-sm sm:text-base"
-            ></textarea>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">
-                Quantidade Inicial
-              </label>
-              <input
-                v-model="manualForm.initialQuantity"
-                type="number"
-                min="0"
-                class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-purple-300 focus:outline-none text-sm sm:text-base"
-                required
-              />
-            </div>
-
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">
-                Preço
-              </label>
-              <input
-                v-model="manualForm.price"
-                type="number"
-                min="0"
-                step="0.01"
-                class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-purple-300 focus:outline-none text-sm sm:text-base"
-                required
-              />
-            </div>
-
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">
-                Quantidade Mínima
-              </label>
-              <input
-                v-model="manualForm.minQuantity"
-                type="number"
-                min="0"
-                class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-purple-300 focus:outline-none text-sm sm:text-base"
-                required
-              />
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">
-                Validade
-              </label>
-              <input
-                v-model="manualForm.expiryDate"
-                type="date"
-                class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-purple-300 focus:outline-none text-sm sm:text-base"
-                required
-              />
-            </div>
-
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">
-                Código da Nota Fiscal
-              </label>
-              <input
-                v-model="manualForm.barcode"
-                type="text"
-                class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-purple-300 focus:outline-none text-sm sm:text-base"
-              />
-            </div>
+            <input v-model="manualForm.nome" type="text" required class="glass-input" />
           </div>
 
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">
-              Fornecedor
+            <label class="mb-1 block text-xs font-medium text-slate-600 dark:text-purple-200">
+              Categoria
+            </label>
+            <select v-model="manualForm.categoria" required class="glass-input">
+              <option v-for="category in CATEGORIAS_ESTOQUE" :key="category" :value="category">
+                {{ category }}
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="mb-1 block text-xs font-medium text-slate-600 dark:text-purple-200">
+            Descrição
+          </label>
+          <textarea v-model="manualForm.descricao" rows="2" class="glass-input" />
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div>
+            <label class="mb-1 block text-xs font-medium text-slate-600 dark:text-purple-200">
+              Quantidade Inicial
             </label>
             <input
-              v-model="manualForm.supplier"
-              type="text"
-              class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-purple-300 focus:outline-none text-sm sm:text-base"
+              v-model.number="manualForm.quantidade"
+              type="number"
+              min="0"
               required
+              class="glass-input"
             />
           </div>
 
-          <div class="flex flex-col sm:flex-row justify-end gap-2 sm:gap-4 pt-4">
-            <button
-              type="button"
-              @click="resetForm"
-              class="w-full sm:w-auto px-4 py-2 text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 text-sm sm:text-base"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              class="w-full sm:w-auto px-4 py-2 text-white bg-purple-500 rounded-lg hover:bg-purple-600 text-sm sm:text-base"
-            >
-              Registrar Produto
-            </button>
-          </div>
-        </form>
-      </div>
-
-      
-      <!-- Registro Automatizado -->
-      <div class="space-y-4 sm:space-y-6">
-        <div class="bg-white rounded-xl shadow p-4 sm:p-6">
-          <h2 class="text-lg font-semibold mb-4 sm:mb-6">Registro Automatizado de Produto</h2>
-
-          <div class="flex flex-col space-y-4"> <div class="flex">
-              <button
-                @click="fazerBuscaEmail"
-                :disabled="isLoadingEmail || isLoadingPdf"
-                type="button" class="w-full sm:w-auto px-4 py-2 text-white bg-purple-500 rounded-lg hover:bg-purple-600 text-sm sm:text-base transition duration-300 ease-in-out disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {{ isLoadingEmail ? "Buscando..." : "Fazer Busca no Email" }}
-              </button>
-            </div>
-
-            <div class="flex">
-              <button
-                @click="inserirProdutosEstoque"
-                :disabled="isLoadingEmail || isLoadingPdf"
-                type="button" class="w-full sm:w-auto px-4 py-2 text-white bg-purple-500 rounded-lg hover:bg-purple-600 text-sm sm:text-base transition duration-300 ease-in-out disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {{ isLoadingPdf ? "Inserindo..." : "Inserir Produtos no Estoque" }}
-              </button>
-            </div>
+          <div>
+            <label class="mb-1 block text-xs font-medium text-slate-600 dark:text-purple-200">
+              Preço (R$)
+            </label>
+            <input
+              v-model.number="manualForm.preco"
+              type="number"
+              min="0"
+              step="0.01"
+              required
+              class="glass-input"
+            />
           </div>
 
-          <div v-if="emailMessage.length > 0" :class="messageClass(emailStatus)" class="mt-4 p-3 rounded-md text-sm">
-            {{ emailMessage }}
-          </div>
-          <div v-if="pdfMessage.length > 0" :class="messageClass(pdfStatus)" class="mt-4 p-3 rounded-md text-sm">
-            {{ pdfMessage }}
-          </div>
-          <div v-if="pdfDetails.length > 0" class="mt-4 p-3 bg-gray-50 rounded-md text-sm max-h-48 overflow-y-auto">
-            <h4 class="font-semibold mb-2">Detalhes do Processamento:</h4>
-            <ul>
-              <li v-for="(item, index) in pdfDetails" :key="index" class="mb-1">
-                - PDF: {{ item.nome_arquivo_pdf || 'N/A' }}, Produto: {{ item.nome_produto || 'N/A' }}
-              </li>
-            </ul>
+          <div>
+            <label class="mb-1 block text-xs font-medium text-slate-600 dark:text-purple-200">
+              Qtd. Mínima
+            </label>
+            <input
+              v-model.number="manualForm.quantidade_minima"
+              type="number"
+              min="0"
+              required
+              class="glass-input"
+            />
           </div>
         </div>
-      </div>
 
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label class="mb-1 block text-xs font-medium text-slate-600 dark:text-purple-200">
+              Validade
+            </label>
+            <input v-model="manualForm.validade" type="date" required class="glass-input" />
+          </div>
 
+          <div>
+            <label class="mb-1 block text-xs font-medium text-slate-600 dark:text-purple-200">
+              Número da Nota Fiscal
+            </label>
+            <input v-model="manualForm.numero_nf" type="text" class="glass-input" />
+          </div>
+        </div>
 
+        <div>
+          <label class="mb-1 block text-xs font-medium text-slate-600 dark:text-purple-200">
+            Fornecedor
+          </label>
+          <input v-model="manualForm.fornecedor" type="text" class="glass-input" />
+        </div>
 
+        <div class="flex flex-col justify-end gap-3 pt-2 sm:flex-row">
+          <button type="button" class="glass-btn-secondary" @click="resetForm">Limpar</button>
+          <button type="submit" :disabled="isSubmitting" class="glass-btn-primary">
+            {{ isSubmitting ? 'Registrando...' : 'Registrar Produto' }}
+          </button>
+        </div>
+      </form>
+    </div>
 
+    <!-- Importação de PDF & IMAP -->
+    <div class="space-y-6">
+      <div class="glass-panel p-6">
+        <div class="mb-4 flex items-center gap-3">
+          <div
+            class="flex h-10 w-10 items-center justify-center rounded-2xl bg-purple-200/80 text-purple-700 dark:bg-purple-500/25 dark:text-purple-200"
+          >
+            <DocumentArrowUpIcon class="h-5 w-5" />
+          </div>
+          <div>
+            <h2 class="text-lg font-semibold text-slate-900 dark:text-purple-50">
+              Importar Nota Fiscal (PDF)
+            </h2>
+            <p class="text-xs text-slate-600 dark:text-purple-200/75">
+              Processamento 100% em memória com validação de assinatura PDF (máx. 5 MB)
+            </p>
+          </div>
+        </div>
 
+        <label
+          class="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-purple-300/80 bg-white/40 p-6 text-center transition-colors hover:border-purple-500 hover:bg-white/60 dark:border-purple-400/30 dark:bg-purple-950/40 dark:hover:bg-purple-900/40"
+        >
+          <DocumentTextIcon class="mb-2 h-8 w-8 text-purple-500" />
+          <span class="text-sm font-medium text-slate-700 dark:text-purple-100">
+            {{ selectedFile ? selectedFile.name : 'Clique para selecionar um arquivo PDF' }}
+          </span>
+          <span class="mt-1 text-xs text-slate-500 dark:text-purple-300/70">
+            Apenas arquivos .pdf
+          </span>
+          <input type="file" accept="application/pdf,.pdf" class="hidden" @change="onFileSelect" />
+        </label>
 
+        <div class="mt-4 flex flex-wrap gap-3">
+          <button
+            type="button"
+            :disabled="!selectedFile || isImportingPdf"
+            class="glass-btn-primary flex-1"
+            @click="handlePdfUpload"
+          >
+            {{ isImportingPdf ? 'Extraindo dados...' : 'Importar PDF Selecionado' }}
+          </button>
 
+          <button
+            type="button"
+            :disabled="isCollectingEmail"
+            class="glass-btn-secondary"
+            @click="handleCollectEmails"
+          >
+            <EnvelopeOpenIcon class="mr-2 h-4 w-4" />
+            {{ isCollectingEmail ? 'Coletando...' : 'Sincronizar IMAP' }}
+          </button>
+        </div>
 
-
-      <!-- <div class="space-y-4 sm:space-y-6">
-        <div class="bg-white rounded-xl shadow p-4 sm:p-6">
-          <h2 class="text-lg font-semibold mb-4 sm:mb-6">Registro Automatizado de Produto</h2>
-
-            <div class="flex">
-              <button
-                type="submit"
-                class="w-full sm:w-auto px-4 py-2 text-white bg-purple-500 rounded-lg hover:bg-purple-600 text-sm sm:text-base"
+        <div
+          v-if="importResults.length > 0"
+          class="mt-5 space-y-2 rounded-2xl border border-white/70 bg-white/45 p-4 text-xs dark:border-purple-300/15 dark:bg-purple-950/50"
+        >
+          <p class="font-semibold text-slate-800 dark:text-purple-100">Resultado do Processamento</p>
+          <ul class="space-y-1.5">
+            <li
+              v-for="(item, index) in importResults"
+              :key="index"
+              class="flex items-start justify-between gap-2 rounded-xl bg-white/50 px-3 py-2 dark:bg-purple-900/35"
+            >
+              <div>
+                <p class="font-medium">{{ item.arquivo }}</p>
+                <p class="text-slate-600 dark:text-purple-200/80">{{ item.mensagem }}</p>
+              </div>
+              <span
+                class="shrink-0 rounded-full px-2 py-0.5 font-semibold"
+                :class="
+                  item.cadastrado
+                    ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-200'
+                    : 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-200'
+                "
               >
-                Fazer Busca no Email
-              </button>
-            </div>
-
-            <br>
-
-            <div class="flex">
-              <button
-                type="submit"
-                class="w-full sm:w-auto px-4 py-2 text-white bg-purple-500 rounded-lg hover:bg-purple-600 text-sm sm:text-base"
-              >
-                Inserir Produtos no Estoque
-              </button>
-            </div>
-        </div> -->
-
-        <!-- "Como funciona" -->
-        <!-- <div class="bg-blue-50 rounded-xl p-4 sm:p-6">
-          <h3 class="font-semibold mb-4">Como funciona:</h3>
-          <ul class="space-y-3 sm:space-y-4">
-            <li class="flex items-start">
-              <div class="flex-shrink-0 w-6 h-6 sm:w-8 sm:h-8 bg-purple-100 rounded-full flex items-center justify-center text-purple-600 mr-3">
-                <span class="text-sm sm:text-base">1</span>
-              </div>
-              <p class="text-sm sm:text-base">Clique no botão 'Fazer Busca no Email'</p>
-            </li>
-            <li class="flex items-start">
-              <div class="flex-shrink-0 w-6 h-6 sm:w-8 sm:h-8 bg-purple-100 rounded-full flex items-center justify-center text-purple-600 mr-3">
-                <span class="text-sm sm:text-base">2</span>
-              </div>
-              <p class="text-sm sm:text-base">O sistema automaticamente filtra seu email para encontrar possíveis Notas Fiscais</p>
-            </li>
-            <li class="flex items-start">
-              <div class="flex-shrink-0 w-6 h-6 sm:w-8 sm:h-8 bg-purple-100 rounded-full flex items-center justify-center text-purple-600 mr-3">
-                <span class="text-sm sm:text-base">3</span>
-              </div>
-              <p class="text-sm sm:text-base">Caso tenham, clicando no botão 'Inserir Produtos no Estoque' eles são cadastrados automaticamentte no sistema</p>
+                {{ item.cadastrado ? 'Cadastrado' : 'Ignorado' }}
+              </span>
             </li>
           </ul>
         </div>
-      </div> -->
-      
-      
+      </div>
     </div>
   </div>
 </template>
 
-<script setup>
-import { ref } from 'vue';
-import { useRouter } from 'vue-router';
-import api from '@/services/api';
+<script setup lang="ts">
+import { reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import {
+  DocumentArrowUpIcon,
+  DocumentTextIcon,
+  EnvelopeOpenIcon,
+} from '@heroicons/vue/24/outline'
 
-const router = useRouter();
-const categories = ["Alimentos", "Bebidas", "Laticínios"];
+import { extractErrorMessage } from '@/services/api'
+import { productService } from '@/services/productService'
+import { useProductStore } from '@/stores/useProductStore'
+import { useToastStore } from '@/stores/useToastStore'
+import {
+  CATEGORIAS_ESTOQUE,
+  type CategoriaEstoque,
+  type PdfImportItemResponse,
+} from '@/types/product'
 
-const manualForm = ref({
-  name: '',
-  category: '',
-  description: '',
-  initialQuantity: 0,
-  price: 0,
-  minQuantity: 1,
-  expiryDate: '',
-  barcode: '',
-  supplier: ''
-});
+const router = useRouter()
+const productStore = useProductStore()
+const toastStore = useToastStore()
 
-const automatedForm = ref({
-  invoiceLink: ''
-});
+const manualForm = reactive<{
+  nome: string
+  categoria: CategoriaEstoque
+  descricao: string
+  quantidade: number
+  preco: number
+  quantidade_minima: number
+  validade: string
+  numero_nf: string
+  fornecedor: string
+}>({
+  nome: '',
+  categoria: 'Alimentos',
+  descricao: '',
+  quantidade: 1,
+  preco: 0,
+  quantidade_minima: 5,
+  validade: '',
+  numero_nf: '',
+  fornecedor: '',
+})
 
-const handleManualRegister = async () => {
+const isSubmitting = ref(false)
+const selectedFile = ref<File | null>(null)
+const isImportingPdf = ref(false)
+const isCollectingEmail = ref(false)
+const importResults = ref<PdfImportItemResponse[]>([])
+
+const resetForm = (): void => {
+  manualForm.nome = ''
+  manualForm.categoria = 'Alimentos'
+  manualForm.descricao = ''
+  manualForm.quantidade = 1
+  manualForm.preco = 0
+  manualForm.quantidade_minima = 5
+  manualForm.validade = ''
+  manualForm.numero_nf = ''
+  manualForm.fornecedor = ''
+}
+
+const handleManualRegister = async (): Promise<void> => {
+  isSubmitting.value = true
   try {
-    // Verifique se todos os campos obrigatórios estão preenchidos
-    if (!manualForm.value.name || !manualForm.value.category || manualForm.value.initialQuantity <= 0) {
-      alert('Por favor, preencha todos os campos obrigatórios!');
-      return;
-    }
-
-    const produto = {
-      nome_produto: manualForm.value.name,
-      preco_produto: manualForm.value.price,
-      desc_produto: manualForm.value.description,
-      numero_nf_produto: manualForm.value.barcode,
-      validade_produto: manualForm.value.expiryDate ? new Date(manualForm.value.expiryDate).toISOString().split('T')[0] : null,
-      fornecedor_produto: manualForm.value.supplier,
-      qtd_minima_produto: manualForm.value.minQuantity,
-    };
-
-    const estoque = {
-      categoria_estoque: manualForm.value.category,
-      qtde_estoque: manualForm.value.initialQuantity,
-    };
-
-    console.log("Enviando:", { produto, estoque });
-
-    const response = await api.post('/produto', {
-      produto, 
-      estoque
-    });
-
-    alert('Produto cadastrado com sucesso!');
-    resetForm();
-    router.push('/estoque'); // Redireciona para a página de estoque após cadastro
-  } catch (error) {
-    console.error(error);
-    if (error.response && error.response.data && error.response.data.detail) {
-      alert(error.response.data.detail);
-    } else {
-      alert('Erro ao cadastrar produto. Verifique o console para mais detalhes.');
-    }
-  }
-};
-
-const handleAutomatedRegister = () => {
-  // Implementar lógica de registro automatizado
-  //Aqui entra o backend
-  console.log('Link da nota fiscal:', automatedForm.value.invoiceLink);
-};
-
-const resetForm = () => {
-  if (confirm('Deseja apagar os dados diigtados?')) {
-    manualForm.value = {
-      name: '',
-      category: '',
-      description: '',
-      initialQuantity: 0,
-      price: 0,
-      minQuantity: 1,
-      expiryDate: '',
-      barcode: '',
-      supplier: ''
-    };
-  }
-};
-const isLoadingEmail = ref(false);
-const emailMessage = ref('');
-const emailStatus = ref(''); // 'success', 'error', 'info'
-
-// Estado para o processamento de PDFs
-const isLoadingPdf = ref(false);
-const pdfMessage = ref('');
-const pdfStatus = ref(''); // 'success', 'error', 'info'
-const pdfDetails = ref([]); // Para armazenar os detalhes_processamento se houver
-
-// Helper para determinar a classe CSS da mensagem
-const messageClass = (status) => {
-  if (status === 'success') {
-    return 'bg-green-100 text-green-700';
-  } else if (status === 'error') {
-    return 'bg-red-100 text-red-700';
-  } else if (status === 'info') {
-    return 'bg-blue-100 text-blue-700';
-  }
-  return ''; // Nenhuma classe se o status não for definido
-};
-
-// Função para obter o token JWT do usuário
-// VERIFIQUE SE SEU `api` EM '@/services/api' JÁ ADICIONA O TOKEN AUTOMATICAMENTE
-// via um interceptor. Se sim, você pode remover esta função e as linhas de 'const token = getAuthToken();'
-const getAuthToken = () => {
-  const token = localStorage.getItem("access_token"); // Exemplo: pegando do localStorage
-  if (!token) {
-    console.error("Token de autenticação não encontrado.");
-    alert("Você precisa estar logado para realizar esta ação.");
-    router.push('/login'); // Redirecionar para login
-    return null;
-  }
-  return token;
-};
-
-// Função para chamar o endpoint de coleta de e-mails
-const fazerBuscaEmail = async () => {
-  isLoadingEmail.value = true;
-  emailMessage.value = "";
-  emailStatus.value = "";
-  pdfDetails.value = []; // Limpa detalhes de PDFs anteriores
-
-  // const token = getAuthToken();
-  // if (!token) {
-  //   isLoadingEmail.value = false;
-  //   return;
-  // }
-
-  try {
-    const response = await api.get('/coletar-emails' /* , { headers: { Authorization: `Bearer ${token}` }} */);
-
-    emailMessage.value = response.data.mensagem;
-    emailStatus.value = response.data.status;
-
-  } catch (error) {
-    console.error("Erro na busca de e-mails:", error);
-    if (error.response && error.response.data && error.response.data.detail) {
-      emailMessage.value = `Erro: ${error.response.data.detail}`;
-    } else {
-      emailMessage.value = `Erro de conexão: ${error.message}. Verifique a API.`;
-    }
-    emailStatus.value = "error";
+    await productStore.createProduct({
+      nome: manualForm.nome.trim(),
+      categoria: manualForm.categoria,
+      descricao: manualForm.descricao.trim() || null,
+      quantidade: manualForm.quantidade,
+      preco: manualForm.preco,
+      quantidade_minima: manualForm.quantidade_minima,
+      validade: manualForm.validade,
+      numero_nf: manualForm.numero_nf.trim() || null,
+      fornecedor: manualForm.fornecedor.trim() || null,
+    })
+    toastStore.notify('Produto cadastrado com sucesso!', 'success')
+    resetForm()
+    await router.push('/estoque')
+  } catch (err) {
+    toastStore.notify('Erro ao cadastrar produto', 'error', extractErrorMessage(err))
   } finally {
-    isLoadingEmail.value = false;
+    isSubmitting.value = false
   }
-};
+}
 
-// Função para chamar o endpoint de processamento de PDFs
-const inserirProdutosEstoque = async () => {
-  isLoadingPdf.value = true;
-  pdfMessage.value = "";
-  pdfStatus.value = "";
-  pdfDetails.value = [];
+const onFileSelect = (event: Event): void => {
+  const input = event.target as HTMLInputElement
+  selectedFile.value = input.files?.[0] ?? null
+}
 
-
+const handlePdfUpload = async (): Promise<void> => {
+  if (!selectedFile.value) return
+  isImportingPdf.value = true
   try {
-
-    //const response = await api.post('/processar-pdfs' /* , { headers: { Authorization: `Bearer ${token}` }} */);
-    const response = await api.post('/processar-pdfs');
-
-    pdfMessage.value = response.data.mensagem;
-    pdfStatus.value = response.data.status;
-    if (response.data.detalhes_processamento && Array.isArray(response.data.detalhes_processamento)) {
-      pdfDetails.value = response.data.detalhes_processamento;
-    }
-
-  } catch (error) {
-    console.error("Erro na inserção de produtos:", error);
-    if (error.response && error.response.data && error.response.data.detail) {
-      pdfMessage.value = `Erro: ${error.response.data.detail}`;
-    } else {
-      pdfMessage.value = `Erro de conexão: ${error.message}. Verifique a API.`;
-    }
-    pdfStatus.value = "error";
+    const result = await productService.importPdf(selectedFile.value)
+    importResults.value = [result, ...importResults.value]
+    toastStore.notify(
+      result.cadastrado ? 'PDF importado com sucesso!' : 'PDF processado com alerta',
+      result.cadastrado ? 'success' : 'warning',
+      result.mensagem,
+    )
+    selectedFile.value = null
+  } catch (err) {
+    toastStore.notify('Erro ao importar PDF', 'error', extractErrorMessage(err))
   } finally {
-    isLoadingPdf.value = false;
+    isImportingPdf.value = false
   }
-};
+}
 
-
+const handleCollectEmails = async (): Promise<void> => {
+  isCollectingEmail.value = true
+  try {
+    const response = await productService.collectEmails()
+    importResults.value = [...response.itens, ...importResults.value]
+    toastStore.notify(
+      'Coleta IMAP finalizada',
+      'info',
+      `${response.cadastrados} de ${response.total_processados} anexo(s) cadastrados.`,
+    )
+  } catch (err) {
+    toastStore.notify('Coleta IMAP indisponível', 'warning', extractErrorMessage(err))
+  } finally {
+    isCollectingEmail.value = false
+  }
+}
 </script>

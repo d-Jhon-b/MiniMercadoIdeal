@@ -1,286 +1,163 @@
 <template>
-  <div class="p-4 sm:p-6">
-    <!-- Cards estatísticos -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
-      <!-- Total de Produtos -->
-      <div
-        class="bg-blue-100 p-4 rounded-2xl flex items-center justify-between"
-      >
-        <div>
-          <h3 class="text-sm text-gray-600">Total de Produtos</h3>
-          <p class="text-2xl font-bold">{{ stockStats.totalProducts }}</p>
-        </div>
-        <CubeIcon class="h-8 w-8 text-blue-500" />
-      </div>
-
-      <!-- Produtos com Baixo Estoque -->
-      <div
-        class="bg-yellow-100 p-4 rounded-2xl flex items-center justify-between"
-      >
-        <div>
-          <h3 class="text-sm text-gray-600">Produtos com Baixo Estoque</h3>
-          <p class="text-2xl font-bold">{{ stockStats.lowStockCount }}</p>
-        </div>
-        <BellIcon class="h-8 w-8 text-yellow-500" />
-      </div>
-
-      <!-- Atualizações de Estoque -->
-      <div
-        class="bg-green-100 p-4 rounded-2xl flex items-center justify-between"
-      >
-        <div>
-          <h3 class="text-sm text-gray-600">Atualizações de Estoque</h3>
-          <p class="text-2xl font-bold">{{ stockStats.updateCount }}</p>
-        </div>
-        <RefreshIcon class="h-8 w-8 text-green-500" />
-      </div>
+  <div class="space-y-6">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <SummaryCard
+        title="Total de Produtos"
+        :value="productStore.totalProducts"
+        :icon="CubeIcon"
+        accent-class="bg-blue-100/80 text-blue-600 dark:bg-blue-500/20 dark:text-blue-300"
+      />
+      <SummaryCard
+        title="Baixo Estoque"
+        :value="productStore.lowStockCount"
+        :icon="BellAlertIcon"
+        accent-class="bg-amber-100/80 text-amber-600 dark:bg-amber-500/20 dark:text-amber-300"
+      />
+      <SummaryCard
+        title="Expirando em Breve"
+        :value="productStore.expiringSoonCount"
+        :icon="ClockIcon"
+        accent-class="bg-rose-100/80 text-rose-600 dark:bg-rose-500/20 dark:text-rose-300"
+      />
     </div>
 
-    <TabGroup>
-      <div class="flex flex-col">
-        <div class="overflow-x-auto">
-          <TabList class="flex space-x-1 rounded-xl bg-purple-100 p-1 mb-6 min-w-max">
-            <Tab v-slot="{ selected }">
-              <button
-                class="rounded-lg py-2.5 text-sm font-medium leading-5 px-4 sm:px-6 whitespace-nowrap"
-                :class="[
-                  'focus:outline-none',
-                  selected
-                    ? 'bg-white text-purple-700 shadow'
-                    : 'text-purple-600 hover:bg-white/[0.12] hover:text-purple-700'
-                ]"
-              >
-                Estoque Atual
-              </button>
-            </Tab>
-          </TabList>
+    <div class="glass-panel p-5">
+      <div class="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div class="flex flex-1 flex-col gap-3 sm:flex-row">
+          <div class="relative flex-1">
+            <MagnifyingGlassIcon
+              class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+            />
+            <input
+              v-model="searchQuery"
+              type="text"
+              placeholder="Procurar produto ou fornecedor..."
+              class="glass-input pl-10"
+            />
+          </div>
+
+          <select v-model="selectedCategory" class="glass-input sm:w-44">
+            <option value="">Todas categorias</option>
+            <option v-for="cat in CATEGORIAS_ESTOQUE" :key="cat" :value="cat">
+              {{ cat }}
+            </option>
+          </select>
+
+          <select v-model="selectedStatus" class="glass-input sm:w-44">
+            <option value="">Todos status</option>
+            <option value="ok">Em Estoque</option>
+            <option value="baixo">Baixo Estoque</option>
+            <option value="expirando">Expirando</option>
+          </select>
         </div>
 
-        <TabPanels class="flex-1">
-          <TabPanel>
-            <div class="space-y-4 sm:space-y-6">
-              <div class="flex flex-col sm:flex-row gap-4">
-                <div class="w-full sm:w-1/2 flex items-center bg-white rounded-lg border border-gray-200 focus-within:ring-2 focus-within:ring-purple-300">
-                  <SearchIcon class="h-5 w-5 text-gray-400 ml-3 flex-shrink-0" />
-                  <input
-                    type="text"
-                    v-model="searchQuery"
-                    placeholder="Procurar Produtos..."
-                    class="w-full py-2 px-3 focus:outline-none rounded-lg"
-                  />
-                </div>
-
-                <div class="flex flex-wrap gap-2 sm:gap-4">
-                  <select
-                    v-model="selectedCategory"
-                    class="flex-1 sm:flex-none px-3 py-2 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-purple-300 text-sm"
-                  >
-                    <option value="">Categorias</option>
-                    <option
-                      v-for="category in categories"
-                      :key="category"
-                      :value="category"
-                    >
-                      {{ category }}
-                    </option>
-                  </select>
-
-                  <select
-                    v-model="selectedStatus"
-                    class="flex-1 sm:flex-none px-3 py-2 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-purple-300 text-sm"
-                  >
-                    <option value="">Status</option>
-                    <option
-                      v-for="status in statusOptions"
-                      :key="status"
-                      :value="status"
-                    >
-                      {{ status }}
-                    </option>
-                  </select>
-
-                  <button
-                    @click="clearFilters"
-                    class="w-full sm:w-auto px-4 py-2 rounded-lg border border-gray-200 hover:bg-gray-50 text-sm"
-                  >
-                    Limpar Filtros
-                  </button>
-                </div>
-              </div>
-
-              <!-- Tabela -->
-              <div class="bg-white rounded-xl shadow overflow-hidden">
-                <div class="p-4 border-b border-gray-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                  <h2 class="text-lg font-semibold">Inventário</h2>
-                  <button
-                    @click="navigateToProdutos"
-                    class="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2 bg-purple-500 text-white rounded-lg hover:bg-purple-600 transition-colors"
-                  >
-                    <PlusIcon class="h-5 w-5 mr-2" />
-                    Adicionar Produto
-                  </button>
-                </div>
-
-                <!-- Tabela Responsiva -->
-                <div class="overflow-x-auto">
-                  <table class="w-full">
-                    <thead class="bg-gray-50">
-                      <tr>
-                        <th class="px-4 py-3 text-left text-xs sm:text-sm font-medium text-gray-600">
-                          Produto/Fornecedor
-                        </th>
-                        <th class="px-4 py-3 text-left text-sm font-medium text-gray-600">
-                          Categoria
-                        </th>
-                        <th class="px-4 py-3 text-left text-sm font-medium text-gray-600">
-                          Quantidade
-                        </th>
-                        <th class="px-4 py-3 text-left text-sm font-medium text-gray-600">
-                          Quantidade Mínima
-                        </th>
-                        <th class="px-4 py-3 text-left text-sm font-medium text-gray-600">
-                          Status
-                        </th>
-                        <th class="px-4 py-3 text-left text-sm font-medium text-gray-600">
-                          Validade
-                        </th>
-                        <th class="px-4 py-3 text-left text-sm font-medium text-gray-600">
-                          Ações
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody class="divide-y divide-gray-200">
-                      <tr v-for="item in paginatedItems" :key="item.id" class="hover:bg-gray-50">
-                        <td class="px-4 py-3">
-                          <div class="max-w-xs sm:max-w-none">
-                            <p class="font-medium truncate">{{ item.name }}</p>
-                            <p class="text-xs sm:text-sm text-gray-500 truncate">{{ item.supplier }}</p>
-                          </div>
-                        </td>
-                        <td class="px-4 py-3 text-sm">{{ item.category }}</td>
-                        <td class="px-4 py-3 text-sm">{{ item.quantity }}</td>
-                        <td class="px-4 py-3 text-sm">{{ item.minQuantity }}</td>
-                        <td class="px-4 py-3">
-                          <span
-                            class="px-2 py-1 text-xs rounded-full"
-                            :class="{
-                              'bg-green-100 text-green-700':
-                                item.status === 'Em Estoque' &&
-                                !checkExpiryStatus(item.expiryDate),
-                              'bg-red-100 text-red-700': item.status === 'Baixo Estoque',
-                              'bg-orange-100 text-orange-700': checkExpiryStatus(item.expiryDate),
-                            }"
-                          >
-                            {{ item.status }}
-                            <span v-if="checkExpiryStatus(item.expiryDate)" class="ml-1">
-                              (Expirando)
-                            </span>
-                          </span>
-                        </td>
-                        <td class="px-4 py-3 text-sm">{{ item.expiryDate }}</td>
-                        <td class="px-4 py-3 relative">
-                          <button
-                            class="text-gray-400 hover:text-gray-600"
-                            @click="openActionsMenu(item, $event)"
-                          >
-                            <DotsVerticalIcon class="h-5 w-5" />
-                          </button>
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-
-                <!-- Paginação -->
-                <div class="p-4 border-t border-gray-200">
-                  <div class="flex flex-col sm:flex-row justify-between items-center gap-4">
-                    <div class="flex items-center gap-2 text-sm">
-                      <span class="text-gray-600">Itens por página:</span>
-                      <select
-                        v-model="itemsPerPage"
-                        @change="handleItemsPerPageChange($event.target.value)"
-                        class="border rounded-md px-2 py-1"
-                      >
-                        <option
-                          v-for="option in itemsPerPageOptions"
-                          :key="option"
-                          :value="option"
-                        >
-                          {{ option }}
-                        </option>
-                      </select>
-                    </div>
-
-                    <div class="text-sm text-gray-600 text-center">
-                      Página {{ currentPage }} de {{ totalPages }}
-                      <span class="hidden sm:inline">({{ paginatedItems.length }} itens)</span>
-                    </div>
-
-                    <div class="flex flex-wrap justify-center gap-2">
-                      <button
-                        v-for="page in totalPages"
-                        :key="page"
-                        @click="handlePageChange(page)"
-                        class="px-3 py-1 rounded-md text-sm min-w-[2.5rem]"
-                        :class="[
-                          currentPage === page
-                            ? 'bg-purple-500 text-white'
-                            : 'text-gray-700 hover:bg-gray-50 border border-gray-300'
-                        ]"
-                      >
-                        {{ page }}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </TabPanel>
-
-          <!-- Historico de atualizações -->
-          <TabPanel>
-            <div class="bg-white rounded-xl shadow overflow-hidden">
-              <div class="divide-y divide-gray-200">
-                <div v-for="update in recentUpdates" :key="update.id" class="p-4">
-                  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
-                    <div class="font-medium">{{ update.productName }}</div>
-                    <div :class="update.quantity.startsWith('-') ? 'text-red-600' : 'text-green-600'">
-                      {{ update.quantity }}
-                    </div>
-                    <div class="text-sm text-gray-500">{{ update.date }}</div>
-                    <div class="text-right text-sm text-gray-500">{{ update.updatedBy }}</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </TabPanel>
-        </TabPanels>
+        <div class="flex gap-2">
+          <button type="button" class="glass-btn-secondary" @click="clearFilters">Limpar</button>
+          <router-link to="/produtos" class="glass-btn-primary">
+            <PlusIcon class="mr-1.5 h-4 w-4" />
+            Adicionar
+          </router-link>
+        </div>
       </div>
-    </TabGroup>
 
-    <div
-      v-if="showActionsMenu"
-      class="actions-menu fixed z-50 bg-white rounded-lg shadow-lg py-1 w-48"
-      :style="{
-        top: `${actionMenuPosition.y}px`,
-        left: `${actionMenuPosition.x}px`,
-        transform: 'translateX(-90%)',
-      }"
-    >
-      <button
-        @click="handleModify(selectedItem)"
-        class="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 flex items-center"
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead>
+            <tr
+              class="border-b border-purple-200/50 text-xs uppercase text-slate-500 dark:border-purple-300/15 dark:text-purple-300/80"
+            >
+              <th class="px-4 py-3">Produto / Fornecedor</th>
+              <th class="px-4 py-3">Categoria</th>
+              <th class="px-4 py-3">Qtd.</th>
+              <th class="px-4 py-3">Mínimo</th>
+              <th class="px-4 py-3">Status</th>
+              <th class="px-4 py-3">Validade</th>
+              <th class="px-4 py-3 text-right">Ações</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-purple-100/70 dark:divide-purple-300/10">
+            <tr v-if="paginatedItems.length === 0">
+              <td colspan="7" class="px-4 py-8 text-center text-slate-500 dark:text-purple-300/70">
+                Nenhum item encontrado no inventário.
+              </td>
+            </tr>
+            <tr
+              v-for="item in paginatedItems"
+              :key="item.id"
+              class="transition-colors hover:bg-white/40 dark:hover:bg-purple-800/20"
+            >
+              <td class="px-4 py-3.5">
+                <p class="font-medium text-slate-900 dark:text-purple-50">{{ item.nome }}</p>
+                <p class="text-xs text-slate-500 dark:text-purple-300/70">
+                  {{ item.fornecedor || 'Sem fornecedor' }}
+                </p>
+              </td>
+              <td class="px-4 py-3.5">{{ item.estoque.categoria }}</td>
+              <td class="px-4 py-3.5 font-semibold">{{ item.estoque.quantidade }}</td>
+              <td class="px-4 py-3.5">{{ item.quantidade_minima }}</td>
+              <td class="px-4 py-3.5">
+                <span
+                  class="rounded-full px-2.5 py-0.5 text-xs font-medium"
+                  :class="
+                    item.expirando_em_breve
+                      ? 'bg-orange-100/85 text-orange-700 dark:bg-orange-500/20 dark:text-orange-200'
+                      : item.baixo_estoque
+                        ? 'bg-rose-100/85 text-rose-700 dark:bg-rose-500/20 dark:text-rose-200'
+                        : 'bg-emerald-100/85 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-200'
+                  "
+                >
+                  {{ item.baixo_estoque ? 'Baixo Estoque' : 'Em Estoque' }}
+                  <span v-if="item.expirando_em_breve">(Expirando)</span>
+                </span>
+              </td>
+              <td class="px-4 py-3.5 text-xs">{{ formatDateBR(item.validade) }}</td>
+              <td class="px-4 py-3.5 text-right">
+                <div class="inline-flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    class="glass-btn-secondary !rounded-lg !p-1.5"
+                    title="Editar produto"
+                    @click="openEdit(item)"
+                  >
+                    <PencilSquareIcon class="h-4 w-4 text-purple-600 dark:text-purple-300" />
+                  </button>
+                  <button
+                    type="button"
+                    class="glass-btn-secondary !rounded-lg !p-1.5"
+                    title="Excluir produto"
+                    @click="handleDelete(item)"
+                  >
+                    <TrashIcon class="h-4 w-4 text-rose-600 dark:text-rose-300" />
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div
+        v-if="totalPages > 1"
+        class="mt-4 flex items-center justify-between border-t border-purple-200/50 pt-4 text-xs dark:border-purple-300/15"
       >
-        <PencilIcon class="h-4 w-4 mr-2" />
-        Modificar
-      </button>
-      <button
-        @click="handleDelete(selectedItem)"
-        class="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-gray-100 flex items-center"
-      >
-        <TrashIcon class="h-4 w-4 mr-2" />
-        Deletar
-      </button>
+        <span>Página {{ currentPage }} de {{ totalPages }}</span>
+        <div class="flex gap-1.5">
+          <button
+            v-for="page in totalPages"
+            :key="page"
+            type="button"
+            class="rounded-lg px-2.5 py-1 font-medium"
+            :class="
+              currentPage === page
+                ? 'bg-purple-600 text-white'
+                : 'border border-white/70 bg-white/50 dark:border-purple-300/20 dark:bg-purple-900/40'
+            "
+            @click="currentPage = page"
+          >
+            {{ page }}
+          </button>
+        </div>
+      </div>
     </div>
 
     <ModifyProductModal
@@ -292,344 +169,104 @@
   </div>
 </template>
 
-<script setup>
-import { onMounted, ref, computed, watch } from "vue";
-import { TabGroup, TabList, Tab, TabPanels, TabPanel } from '@headlessui/vue';
+<script setup lang="ts">
+import { computed, onMounted, ref, watch } from 'vue'
 import {
+  BellAlertIcon,
+  ClockIcon,
   CubeIcon,
-  BellIcon,
-  RefreshIcon,
-  SearchIcon,
-  DotsVerticalIcon,
-  PencilIcon,
-  TrashIcon,
+  MagnifyingGlassIcon,
+  PencilSquareIcon,
   PlusIcon,
-} from "@heroicons/vue/outline";
-import { useRouter } from 'vue-router';
-import ModifyProductModal from "../components/ui/Estoque/ModifyProductModal.vue";
-import { estoqueApi } from '@/services/api';
-import { eventBus } from '@/services/eventBus';
+  TrashIcon,
+} from '@heroicons/vue/24/outline'
 
+import SummaryCard from '@/components/ui/Dashboard/SummaryCard.vue'
+import ModifyProductModal from '@/components/ui/Estoque/ModifyProductModal.vue'
+import { extractErrorMessage } from '@/services/api'
+import { useProductStore } from '@/stores/useProductStore'
+import { useToastStore } from '@/stores/useToastStore'
+import { CATEGORIAS_ESTOQUE, type ProdutoDTO, type ProdutoUpdatePayload } from '@/types/product'
 
-const router = useRouter();
+const productStore = useProductStore()
+const toastStore = useToastStore()
 
-// Dados reativos
-const inventory = ref([]);
-const stockStats = ref({
-  totalProducts: 0,
-  lowStockCount: 0,
-  updateCount: 0
-});
-const updateCount = ref(0);
-const recentUpdates = ref([]);
-const categories = ref([]);
-const searchQuery = ref("");
-const selectedCategory = ref("");
-const statusOptions = [
-  "Em Estoque",
-  "Baixo Estoque",
-  "Em Estoque (Expirando)",
-  "Baixo Estoque (Expirando)"
-];
-const selectedStatus = ref("");
+const searchQuery = ref('')
+const selectedCategory = ref('')
+const selectedStatus = ref('')
+const currentPage = ref(1)
+const itemsPerPage = 10
 
-// Paginação
-const currentPage = ref(1);
-const itemsPerPage = ref(10);
-const itemsPerPageOptions = [10, 20, 50];
+const showModifyModal = ref(false)
+const selectedItem = ref<ProdutoDTO | null>(null)
 
-// Modal e menus
-const selectedItem = ref(null);
-const showActionsMenu = ref(false);
-const actionMenuPosition = ref({ x: 0, y: 0 });
-const showModifyModal = ref(false);
-
-// Carregar dados iniciais
-onMounted(async () => {
-  await loadData();
-});
-
-eventBus.on('produto-atualizado', (produtoAtualizado) => {
-  const index = inventory.value.findIndex(p => p.id === produtoAtualizado.id_produto);
-  if (index !== -1) {
-    inventory.value[index].quantity = produtoAtualizado.qtde_estoque;
-
-    // Atualiza o status se necessário
-    inventory.value[index].status =
-      produtoAtualizado.qtde_estoque < inventory.value[index].minQuantity
-        ? "Baixo Estoque"
-        : "Em Estoque";
-
-    // Atualiza estatísticas se quiser:
-    stockStats.value.lowStockCount = inventory.value.filter(p => p.quantity < p.minQuantity).length;
-  }
-});
-
-
-async function loadData() {
-  try {
-    // Carrega produtos usando a API configurada
-    const produtos = await estoqueApi.getProdutos();
-    
-    console.log("Dados recebidos:", produtos);
-
-    inventory.value = produtos.map(p => ({
-      id: p.ID_PRODUTO,
-      id_estoque: p.ID_ESTOQUE,
-      name: p.NOME_PRODUTO,
-      supplier: p.FORNECEDOR_PRODUTO,
-      category: p.CATEGORIA_ESTOQUE,
-      quantity: p.QTDE_ESTOQUE,
-      minQuantity: p.QTD_MINIMA_PRODUTO,
-      expiryDate: formatDate(p.VALIDADE_PRODUTO), // para exibir na tela
-      expiryDateISO: formatDateISO(p.VALIDADE_PRODUTO), // para preencher no <input type="date">
-      price: p.PRECO_PRODUTO,
-      description: p.DESC_PRODUTO,
-      invoiceNumber: p.NUMERO_NF_PRODUTO,
-
-      status: p.QTDE_ESTOQUE < p.QTD_MINIMA_PRODUTO ? "Baixo Estoque" : "Em Estoque"
-    }));
-
-    // Extrai categorias únicas
-    categories.value = [...new Set(inventory.value.map(item => item.category))];
-
-    // Calcula estatísticas usando a API configurada
-stockStats.value = {
-      totalProducts: inventory.value.length,
-      lowStockCount: inventory.value.filter(item => item.quantity < item.minQuantity).length,
-      updateCount: updateCount.value,
-      expiringSoonCount: inventory.value.filter(item => checkExpiryStatus(item.expiryDate)).length
-    };
-    
-  } catch (error) {
-    console.error("Erro ao carregar dados:", error);
-    // Você pode adicionar aqui um tratamento de erro mais sofisticado
-  }
-}
-
-function formatDate(dateString) {
-  if (!dateString) return '';
-  
-  // Se a data estiver no formato ISO (yyyy-mm-dd)
-  if (dateString.includes('-')) {
-    const [year, month, day] = dateString.split('-');
-    return `${day.padStart(2, '0')}/${month.padStart(2, '0')}/${year}`;
-  }
-  
-  // Se já estiver no formato dd/mm/yyyy, retorna direto
-  if (dateString.includes('/')) {
-    return dateString;
-  }
-  
-  // Para outros formatos (como Date object do JavaScript)
-  const date = new Date(dateString);
-  const day = String(date.getDate()).padStart(2, '0');
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const year = date.getFullYear();
-  return `${day}/${month}/${year}`;
-}
-
-function formatDateISO(dateString) {
-  if (!dateString) return '';
-  
-  // Se já estiver no formato ISO (yyyy-mm-dd), retorna direto
-  if (dateString.includes('-')) {
-    return dateString;
-  }
-  
-  // Converte de dd/mm/yyyy para yyyy-mm-dd
-  if (dateString.includes('/')) {
-    const [day, month, year] = dateString.split('/');
-    return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
-  }
-  
-  // Para outros formatos
-  const date = new Date(dateString);
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
-
-// Filtros e computeds
 const filteredItems = computed(() => {
-  let items = inventory.value;
+  return productStore.items.filter((item) => {
+    if (searchQuery.value.trim()) {
+      const q = searchQuery.value.toLowerCase()
+      const matchesName = item.nome.toLowerCase().includes(q)
+      const matchesSupplier = (item.fornecedor || '').toLowerCase().includes(q)
+      if (!matchesName && !matchesSupplier) return false
+    }
+    if (selectedCategory.value && item.estoque.categoria !== selectedCategory.value) {
+      return false
+    }
+    if (selectedStatus.value === 'baixo' && !item.baixo_estoque) return false
+    if (selectedStatus.value === 'ok' && item.baixo_estoque) return false
+    if (selectedStatus.value === 'expirando' && !item.expirando_em_breve) return false
+    return true
+  })
+})
 
-  if (searchQuery.value) {
-    const query = searchQuery.value.toLowerCase();
-    items = items.filter(
-      (item) =>
-        item.name.toLowerCase().includes(query) ||
-        item.supplier.toLowerCase().includes(query)
-    );
-  }
-
-  if (selectedCategory.value) {
-    items = items.filter((item) => item.category === selectedCategory.value);
-  }
-
-  if (selectedStatus.value) {
-    items = items.filter((item) => {
-      const isExpiring = checkExpiryStatus(item.expiryDate);
-      const itemStatus = `${item.status}${isExpiring ? " (Expirando)" : ""}`;
-      return itemStatus === selectedStatus.value;
-    });
-  }
-
-  return items;
-});
-
+const totalPages = computed(() => Math.max(1, Math.ceil(filteredItems.value.length / itemsPerPage)))
 const paginatedItems = computed(() => {
-  const startIndex = (currentPage.value - 1) * itemsPerPage.value;
-  return filteredItems.value.slice(startIndex, startIndex + itemsPerPage.value);
-});
-
-const totalPages = computed(() => {
-  return Math.ceil(filteredItems.value.length / itemsPerPage.value);
-});
-
-// Métodos
-const clearFilters = () => {
-  searchQuery.value = "";
-  selectedCategory.value = "";
-  selectedStatus.value = "";
-};
-
-const openActionsMenu = (item, event) => {
-  event.preventDefault();
-  event.stopPropagation();
-
-  selectedItem.value = item;
-  console.log('Item selecionado no menu:', selectedItem.value);
-  showActionsMenu.value = true;
-
-  const rect = event.target.getBoundingClientRect();
-  actionMenuPosition.value = {
-    x: rect.x,
-    y: rect.y + rect.height,
-  };
-
-  const closeMenu = (e) => {
-    if (!e.target.closest(".actions-menu")) {
-      showActionsMenu.value = false;
-      document.removeEventListener("click", closeMenu);
-    }
-  };
-
-  document.addEventListener("click", closeMenu);
-};
-
-const handleModify = (item) => {
-  selectedItem.value = {
-    ...item,
-    expiryDate: item.expiryDateISO // garante formato yyyy-MM-dd
-  };
-  showModifyModal.value = true;
-  showActionsMenu.value = false;
-};
-
-const handleSaveModification = async (updatedProduct) => {
-  try {
-    // Verificação adicional de segurança
-    if (!updatedProduct.id || !updatedProduct.id_estoque) {
-      throw new Error('IDs do produto e estoque são obrigatórios');
-    }
-
-    const produtoData = {
-      id_produto: updatedProduct.id,
-      nome_produto: updatedProduct.name,
-      preco_produto: updatedProduct.price,
-      desc_produto: updatedProduct.description,
-      numero_nf_produto: updatedProduct.invoiceNumber,
-      validade_produto: updatedProduct.expiryDate,
-      fornecedor_produto: updatedProduct.supplier,
-      qtd_minima_produto: updatedProduct.minQuantity,
-    };
-
-    const estoqueData = {
-      id_estoque: updatedProduct.id_estoque,
-      qtde_estoque: updatedProduct.quantity,
-      categoria_estoque: updatedProduct.category,
-    };
-
-
-    console.log('Enviando para API:', { produto: produtoData, estoque: estoqueData });
-    
-    await estoqueApi.updateProduto({
-      produto: produtoData,
-      estoque: estoqueData
-    });
-
-    updateCount.value ++;
-    await loadData();
-
-    stockStats.value.updateCount = updateCount.value;
-
-    showModifyModal.value = false;
-  } catch (error) {
-    console.error('Erro na atualização:', error);
-    alert(`Falha na atualização: ${error.message}`);
-  }
-};
-
-const handleDelete = async (item) => {
-  try {
-    console.log('Deletando produto com ID:', item.id); 
-    
-    if (!item.id) {
-      throw new Error('ID do produto não encontrado');
-    }
-    
-    await estoqueApi.deleteProduto(item.id_estoque);
-    await loadData();
-    showActionsMenu.value = false;
-  } catch (error) {
-    console.error("Erro ao deletar:", {
-      error: error.response?.data,
-      config: error.config
-    });
-    alert(`Falha ao deletar: ${error.response?.data?.detail || error.message}`);
-  }
-};
-
-const checkExpiryStatus = (expiryDate) => {
-  if (!expiryDate) return false;
-  
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  
-  // Converte a data de validade para objeto Date
-  const [day, month, year] = expiryDate.split('/');
-  const expiry = new Date(`${year}-${month}-${day}`);
-  expiry.setHours(0, 0, 0, 0);
-  
-  const diffTime = expiry - today;
-  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-  
-  return diffDays <= 3 && diffDays >= 0; // Só considera se faltar até 3 dias e não estiver expirado
-};
-
-const handlePageChange = (page) => {
-  currentPage.value = page;
-};
-
-const handleItemsPerPageChange = (value) => {
-  itemsPerPage.value = Number(value);
-  currentPage.value = 1; 
-};
-
-const navigateToProdutos = () => {
-  router.push('/produtos');
-};
+  const start = (currentPage.value - 1) * itemsPerPage
+  return filteredItems.value.slice(start, start + itemsPerPage)
+})
 
 watch([searchQuery, selectedCategory, selectedStatus], () => {
-  currentPage.value = 1;
-});
-</script>
+  currentPage.value = 1
+})
 
-<style scoped>
-.actions-menu {
-  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.15));
+const clearFilters = (): void => {
+  searchQuery.value = ''
+  selectedCategory.value = ''
+  selectedStatus.value = ''
 }
-</style>
+
+const openEdit = (item: ProdutoDTO): void => {
+  selectedItem.value = item
+  showModifyModal.value = true
+}
+
+const handleSaveModification = async (payload: {
+  id: number
+  data: ProdutoUpdatePayload
+}): Promise<void> => {
+  try {
+    await productStore.updateProduct(payload.id, payload.data)
+    showModifyModal.value = false
+    toastStore.notify('Produto atualizado!', 'success')
+  } catch (err) {
+    toastStore.notify('Falha ao atualizar', 'error', extractErrorMessage(err))
+  }
+}
+
+const handleDelete = async (item: ProdutoDTO): Promise<void> => {
+  try {
+    await productStore.removeProduct(item.id)
+    toastStore.notify('Produto removido', 'info', `'${item.nome}' excluído do estoque.`)
+  } catch (err) {
+    toastStore.notify('Erro ao excluir produto', 'error', extractErrorMessage(err))
+  }
+}
+
+const formatDateBR = (isoDate: string): string => {
+  const [year, month, day] = isoDate.split('-')
+  return year && month && day ? `${day}/${month}/${year}` : isoDate
+}
+
+onMounted(() => {
+  void productStore.fetchProducts()
+})
+</script>

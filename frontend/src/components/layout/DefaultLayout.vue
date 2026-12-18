@@ -1,29 +1,25 @@
 <template>
-  <div class="flex h-screen">
+  <div class="flex min-h-screen">
     <div
       v-if="isSidebarOpen"
-      class="fixed inset-0 bg-gray-600 bg-opacity-50 transition-opacity lg:hidden"
+      class="fixed inset-0 z-40 bg-purple-950/35 backdrop-blur-sm transition-opacity lg:hidden"
       @click="toggleSidebar"
-    ></div>
+    />
 
-    <!-- Sidebar -->
     <aside
-      :class="{
-        'translate-x-0': isSidebarOpen,
-        '-translate-x-full': !isSidebarOpen,
-      }"
-      class="fixed inset-y-0 left-0 z-50 w-64 transform transition-transform duration-300 ease-in-out lg:translate-x-0 lg:relative"
+      :class="isSidebarOpen ? 'translate-x-0' : '-translate-x-full'"
+      class="fixed inset-y-0 left-0 z-50 w-64 transform transition-transform duration-300 ease-out lg:static lg:translate-x-0"
     >
-      <Sidebar />
+      <Sidebar @navigate="isSidebarOpen = false" />
     </aside>
 
-    <div class="flex-1 flex flex-col min-w-0">
-      <header class="sticky top-0 z-40 bg-white border-b border-gray-200">
-        <div class="flex items-center h-16">
+    <div class="flex min-w-0 flex-1 flex-col">
+      <header class="glass-navbar sticky top-0 z-30">
+        <div class="flex h-16 items-center px-3 sm:px-6">
           <HamburgerButton
             :is-open="isSidebarOpen"
+            class="mr-2 lg:hidden"
             @toggle="toggleSidebar"
-            class="lg:hidden px-4"
           />
           <div class="flex-1">
             <Navbar />
@@ -31,22 +27,29 @@
         </div>
       </header>
 
-      <main class="flex-1 p-6 bg-gray-50 overflow-y-auto">
+      <main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
         <router-view />
       </main>
     </div>
   </div>
 </template>
 
-<script setup>
-import { ref } from "vue";
-import Sidebar from "@/components/layout/Sidebar.vue";
-import Navbar from "@/components/layout/Navbar.vue";
-import HamburgerButton from "@/components/Layout/HamburgerButton.vue";
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
 
-const isSidebarOpen = ref(false);
+import HamburgerButton from '@/components/layout/HamburgerButton.vue'
+import Navbar from '@/components/layout/Navbar.vue'
+import Sidebar from '@/components/layout/Sidebar.vue'
+import { useNotificationStore } from '@/stores/useNotificationStore'
 
-const toggleSidebar = () => {
-  isSidebarOpen.value = !isSidebarOpen.value;
-};
+const isSidebarOpen = ref(false)
+const notificationStore = useNotificationStore()
+
+const toggleSidebar = (): void => {
+  isSidebarOpen.value = !isSidebarOpen.value
+}
+
+onMounted(() => {
+  void notificationStore.fetchNotifications()
+})
 </script>

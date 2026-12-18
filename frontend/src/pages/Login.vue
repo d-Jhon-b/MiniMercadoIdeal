@@ -1,133 +1,101 @@
 <template>
-  <div class="min-h-screen bg-purple-300">
-    <div
-      v-show="!showSplash"
-      class="flex items-center justify-center min-h-screen px-4 sm:px-6"
-    >
-      <div class="bg-white p-6 sm:p-8 rounded-lg shadow-lg w-full max-w-md mx-auto">
-        <div class="flex justify-center mb-6 sm:mb-8">
-          <div class="flex items-center">
-            <img
-              src="@/assets/logo.svg"
-              alt="Logo"
-              class="h-16 w-16 sm:h-20 sm:w-20 mr-4 black-logo"
-            />
-            <h1 class="text-xl sm:text-2xl font-bold text-gray-800">
-              Mini Mercado Ideal
-            </h1>
-          </div>
+  <div class="flex min-h-screen items-center justify-center px-4 py-10">
+    <div v-show="!showSplash" class="glass-panel w-full max-w-md p-7 sm:p-9">
+      <div class="mb-8 flex flex-col items-center text-center">
+        <div
+          class="mb-4 flex h-20 w-20 items-center justify-center rounded-3xl border border-white/80 bg-white/75 shadow-glass-sm dark:border-purple-300/20 dark:bg-purple-900/50"
+        >
+          <img src="@/assets/logo.svg" alt="Mini Mercado Ideal" class="h-12 w-12 dark:invert" />
         </div>
+        <h1 class="text-2xl font-bold tracking-tight text-purple-950 dark:text-purple-50">
+          Mini Mercado Ideal
+        </h1>
+        <p class="mt-1 text-sm text-slate-600 dark:text-purple-200/80">
+          Acesse sua conta para gerenciar o estoque
+        </p>
+      </div>
 
-      <form @submit.prevent="handleLogin" class="space-y-4 sm:space-y-6">
+      <form class="space-y-4" @submit.prevent="handleLogin">
         <BaseInput
           v-model="email"
           type="email"
-          placeholder="Email"
-          :icon="MailIcon"
+          placeholder="Email corporativo"
+          autocomplete="email"
+          :icon="EnvelopeIcon"
+          required
         />
 
         <BaseInput
           v-model="password"
           type="password"
           placeholder="Senha"
+          autocomplete="current-password"
           :icon="LockClosedIcon"
-          :showPasswordToggle="true"
+          :show-password-toggle="true"
+          required
         />
 
-        <div class="text-center">
+        <div
+          v-if="errorMessage"
+          class="rounded-xl border border-rose-300/70 bg-rose-100/70 p-3 text-xs font-medium text-rose-700 backdrop-blur-md dark:border-rose-400/30 dark:bg-rose-950/50 dark:text-rose-200"
+        >
+          {{ errorMessage }}
+        </div>
+
+        <BaseButton type="submit" :loading="authStore.isLoading">
+          {{ authStore.isLoading ? 'Entrando...' : 'Entrar' }}
+        </BaseButton>
+
+        <div class="pt-2 text-center">
           <router-link
             to="/cadastro"
-            class="text-sm sm:text-base text-gray-600 hover:text-gray-800 transition-colors"
+            class="text-sm font-medium text-purple-700 hover:text-purple-900 dark:text-purple-300 dark:hover:text-purple-100"
           >
-            Cadastrar usuário
+            Ainda não tem conta? Cadastrar usuário
           </router-link>
         </div>
-
-        <BaseButton
-          type="submit"
-          class="w-full bg-purple-400 hover:bg-purple-500 text-white font-medium py-2.5 sm:py-3 rounded-lg transition-colors"
-          :loading="isLoading"
-        >
-          {{ isLoading ? 'Entrando...' : 'Entrar' }}
-        </BaseButton>
       </form>
-
-        <div v-if="error" class="mt-4 p-3 bg-red-50 text-red-600 text-sm rounded-lg">
-          {{ error }}
-        </div>
-      </div>
     </div>
 
-    <SplashScreen
-      v-if="showSplash"
-      @transition-complete="handleTransitionComplete"
-    />
+    <SplashScreen v-if="showSplash" @transition-complete="goToDashboard" />
   </div>
 </template>
 
-<script setup>
-import { ref } from "vue";
-import { useRouter } from "vue-router";
-import { MailIcon, LockClosedIcon } from "@heroicons/vue/outline";
-import BaseInput from "@/components/ui/Login/BaseInput.vue";
-import BaseButton from "@/components/ui/Login/BaseButton.vue";
-import SplashScreen from "@/components/ui/Login/SplashScreen.vue";
-import { useAuth } from "@/composables/useAuth";
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { EnvelopeIcon, LockClosedIcon } from '@heroicons/vue/24/outline'
 
-const router = useRouter();
-const email = ref("");
-const password = ref("");
-const isLoading = ref(false);
-const error = ref("");
-const showSplash = ref(false);
-const { login } = useAuth();
+import BaseButton from '@/components/ui/Login/BaseButton.vue'
+import BaseInput from '@/components/ui/Login/BaseInput.vue'
+import SplashScreen from '@/components/ui/Login/SplashScreen.vue'
+import { useAuthStore } from '@/stores/useAuthStore'
 
-const handleLogin = async () => {
-  if (!email.value || !password.value) {
-    error.value = "Por favor, preencha todos os campos";
-    return;
+const router = useRouter()
+const authStore = useAuthStore()
+
+const email = ref('')
+const password = ref('')
+const errorMessage = ref('')
+const showSplash = ref(false)
+
+const handleLogin = async (): Promise<void> => {
+  if (!email.value.trim() || !password.value) {
+    errorMessage.value = 'Preencha email e senha.'
+    return
   }
 
   try {
-    error.value = "";
-    isLoading.value = true;
-    await login(email.value, password.value);
-    
-    showSplash.value = true;
-
-    setTimeout(() => {
-      router.push("/dashboard");
-    }, 7500);
+    errorMessage.value = ''
+    await authStore.login({ email: email.value.trim(), senha: password.value })
+    showSplash.value = true
   } catch (err) {
-    error.value = "Email ou senha inválidos";
-    console.error("Erro ao fazer login:", err);
-  } finally {
-    isLoading.value = false;
+    errorMessage.value = err instanceof Error ? err.message : 'Credenciais inválidas.'
   }
-};
+}
 
-const handleTransitionComplete = () => {
-  showSplash.value = false;
-};
+const goToDashboard = (): void => {
+  showSplash.value = false
+  void router.push({ name: 'dashboard' })
+}
 </script>
-
-<style scoped>
-.dashboard-container {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  transition: opacity 2s ease-in-out;
-  z-index: 1;
-}
-
-.fade-in {
-  opacity: 1;
-}
-
-.black-logo {
-  filter: brightness(0) saturate(100%);
-}
-</style>
